@@ -21,6 +21,7 @@ const RE_ACORDE = /^([A-G][#b]?)((?:maj|min|dim|aug|sus|add|m|M|º|°|\+|-|\d|\(
 const RE_IGNORAVEL = /^(\|{1,2}|-+|\(?\d+x\)?|x\d+|\.{2,}|%|\/|\(|\)|~+)$/i;
 const RE_SECAO_COLCHETE = /^(\s*\[[^\]]+\])(.*)$/;
 const RE_SECAO_DOIS_PONTOS = /^(\s*[A-Za-zÀ-ú][A-Za-zÀ-ú0-9 º°\-]{0,24}:)(.*)$/;
+const RE_INVISIVEL = /[\u200b-\u200d\u2060\ufeff]/g;
 const RE_TAB = /^\s*[eBGDAEbgda]\s*[|:].*-/;
 
 function analisarAcorde(token) {
@@ -71,6 +72,7 @@ function dividirSecao(linha) {
 }
 
 export function classificar(linha) {
+  linha = linha.replace(RE_INVISIVEL, '');
   if (!linha.trim()) return 'vazia';
   if (RE_TAB.test(linha)) return 'tab';
   if (dividirSecao(linha)) return 'secao';
@@ -96,8 +98,13 @@ function transporInline(linha, semitons, bemol) {
   return linha.replace(RE_INLINE, (inteiro, dentro) => (ehAcorde(dentro) ? `[${transporToken(dentro, semitons, bemol)}]` : inteiro));
 }
 
+// Sites de cifra colocam caracteres invisíveis (espaço de largura zero) antes dos acordes;
+// eles impedem reconhecer a linha de acordes, então saem sempre.
 function normalizar(texto) {
-  return String(texto || '').replace(/\r\n?/g, '\n').replace(/\t/g, '    ');
+  return String(texto || '')
+    .replace(RE_INVISIVEL, '')
+    .replace(/\r\n?/g, '\n')
+    .replace(/\t/g, '    ');
 }
 
 export function semitonsEntre(tomOrigem, tomDestino) {

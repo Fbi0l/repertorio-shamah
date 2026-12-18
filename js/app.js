@@ -50,6 +50,8 @@ function rotear(manterPosicao = false) {
 }
 
 function naoEncontrado(msg) {
+  // Os dados podem ainda estar chegando (primeira visita por um link direto): tenta de novo quando chegarem.
+  aoMudarDados = () => rotear(true);
   main.innerHTML = `<section class="pagina"><div class="painel vidro vazio">
     <p>${esc(msg)}</p><a class="btn" href="#/">${ic('voltar')} Voltar às músicas</a></div></section>`;
 }
@@ -211,7 +213,7 @@ function vMusica(params, id) {
         <button class="btn" data-acao="louvor">${ic('lista')} Pôr num louvor</button>
         <button class="btn-ic" data-acao="baixar" aria-label="Baixar em texto" title="Baixar (.txt)">${ic('baixar')}</button>
         <button class="btn-ic" data-acao="imprimir" aria-label="Imprimir ou salvar PDF" title="Imprimir / PDF">${ic('imprimir')}</button>
-        <a class="btn-ic" href="#/m/${m.id}/editar" aria-label="Editar música" title="Editar">${ic('editar')}</a>
+        <a class="btn" href="#/m/${m.id}/editar">${ic('editar')} Editar</a>
         ${m.link ? `<a class="btn-ic" href="${esc(m.link)}" target="_blank" rel="noopener noreferrer" aria-label="Ouvir a referência" title="Referência">${ic('ouvir')}</a>` : ''}
       </div>
     </div>
@@ -395,7 +397,7 @@ function vEditorMusica(params, id) {
       <div class="grade">
         <label class="campo largo">Título *<input name="titulo" required maxlength="200" value="${esc(v.titulo)}" autocomplete="off"></label>
         <label class="campo">Artista / versão<input name="artista" maxlength="200" value="${esc(v.artista || '')}" autocomplete="off"></label>
-        <label class="campo">Tom original<select name="tom">${opcoesTom(v.tom, { vazio: 'Detectar pela cifra' })}</select></label>
+        <label class="campo">Tom <small>(trocar transpõe a cifra)</small><select name="tom">${opcoesTom(v.tom, { vazio: 'Detectar pela cifra' })}</select></label>
         <label class="campo">BPM<input name="bpm" type="number" inputmode="numeric" min="20" max="300" value="${v.bpm || ''}"></label>
         <label class="campo">Temas <small>(separe por vírgula)</small><input name="temas" maxlength="400" list="temas-sugeridos" value="${esc((v.temas || []).join(', '))}" placeholder="adoração, ceia, missões"></label>
         <datalist id="temas-sugeridos">${todosTemas.map((t) => `<option value="${esc(t)}">`).join('')}</datalist>
@@ -432,6 +434,22 @@ function vEditorMusica(params, id) {
     tempo = setTimeout(atualizarPrevia, 200);
   });
   atualizarPrevia();
+
+  // Trocar o tom com cifra preenchida reescreve os acordes no tom novo.
+  let tomAnterior = form.tom.value;
+  form.tom.addEventListener('change', () => {
+    const novo = form.tom.value;
+    const texto = form.cifra.value;
+    if (tomAnterior && novo && texto.trim()) {
+      const n = cifra.semitonsEntre(tomAnterior, novo);
+      if (n) {
+        form.cifra.value = cifra.transporTexto(texto, n, cifra.usarBemol(tomAnterior, n, texto));
+        atualizarPrevia();
+        aviso(`Cifra transposta de ${tomAnterior} para ${novo}. Toque em Salvar para guardar.`);
+      }
+    }
+    tomAnterior = novo;
+  });
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -738,7 +756,9 @@ function vEditorLouvor(params, id) {
   });
 }
 
-// ---------- Modo palco ----------
+// ---------- Modo palco (teleprompter) ----------
+// O texto sobe sozinho passando pela linha-guia amarela. Toque no texto: mostra os controles
+// (se escondidos) ou pausa/continua. Arraste para ajustar a posição.
 function vPalco(params, { musicaId, louvorId }) {
   let fila;
   let saida;
@@ -760,145 +780,276 @@ function vPalco(params, { musicaId, louvorId }) {
 
   let indice = Math.min(Number(params.get('i')) || 0, fila.length - 1);
   let modo = pref.ler('modoPalco', 'cifra');
-  let fonte = pref.ler('fontePalco', innerWidth < 600 ? 18 : 26);
-  let velocidade = pref.ler('velocidade', 3);
-  let rolando = false;
+  let fonte = pref.ler('fontePalco2', innerWidth < 600 ? 20 : 30);
+  let espelho = pref.ler('espelho', false);
+  let velocidade = 5;
+  let rodando = false;
+  let offset = 0;
+  let maximo = 0;
   let quadro = 0;
+  let ultimoTempo = 0;
   let travaTela = null;
+  let timerOcultar = 0;
+  let timerContagem = 0;
+  const VEL_MIN = 1;
+  const VEL_MAX = 20;
+  const pxPorSegundo = () => velocidade * 7;
+  const chaveVel = () => 'vel:' + fila[indice].m.id;
 
-  main.innerHTML = `<div class="palco">
-    <header class="palco-topo">
+  main.innerHTML = `<div class="tp" id="tp">
+    <header class="tp-topo tp-ui">
       <a class="btn-ic" href="${saida}" aria-label="Sair do palco">${ic('fechar')}</a>
       <div class="palco-titulo"><strong id="p-tit"></strong><span id="p-sub"></span></div>
-      <div class="grupo" role="group" aria-label="Tom">
-        <button class="btn-ic" data-acao="menos" aria-label="Descer meio tom">${ic('menos')}</button>
-        <output class="tom-atual" id="p-tom" aria-live="polite"></output>
-        <button class="btn-ic" data-acao="mais" aria-label="Subir meio tom">${ic('mais')}</button>
-      </div>
-      <div class="grupo segmentado" role="group" aria-label="Exibição"><button data-modo="cifra">Cifra</button><button data-modo="letra">Letra</button></div>
-      <div class="grupo" role="group" aria-label="Tamanho"><button class="btn-ic" data-acao="fonte-" aria-label="Diminuir letra">A−</button><button class="btn-ic" data-acao="fonte+" aria-label="Aumentar letra">A+</button></div>
-      <div class="grupo" role="group" aria-label="Rolagem automática">
-        <button class="btn-ic" data-acao="rolar" id="p-rolar" aria-label="Rolar sozinho">${ic('play')}</button>
-        <button class="btn-ic" data-acao="vel-" aria-label="Mais devagar">${ic('menos')}</button>
-        <output class="vel" id="p-vel" title="Velocidade"></output>
-        <button class="btn-ic" data-acao="vel+" aria-label="Mais rápido">${ic('mais')}</button>
-      </div>
+      ${fila.length > 1 ? `<button class="btn-ic" data-acao="ant" id="p-ant" aria-label="Música anterior">${ic('voltar')}</button><span class="palco-pos" id="p-pos"></span><button class="btn-ic" data-acao="prox" id="p-prox" aria-label="Próxima música">${ic('seta')}</button>` : ''}
       <button class="btn-ic" data-acao="tela" aria-label="Tela cheia">${ic('tela')}</button>
     </header>
-    <div class="palco-corpo" id="p-corpo" tabindex="0"><div class="cifra cifra-palco" id="p-cifra"></div></div>
-    ${
-      fila.length > 1
-        ? `<nav class="palco-nav" aria-label="Músicas do louvor">
-      <button class="btn" data-acao="ant" id="p-ant">${ic('voltar')} <span></span></button>
-      <span class="palco-pos" id="p-pos"></span>
-      <button class="btn" data-acao="prox" id="p-prox"><span></span> ${ic('seta')}</button></nav>`
-        : ''
-    }
+    <div class="tp-area" id="tp-area" tabindex="0" aria-label="Texto do teleprompter. Toque para pausar ou continuar.">
+      <div class="tp-guia" aria-hidden="true"></div>
+      <div class="tp-texto" id="tp-texto"><div class="cifra cifra-palco" id="p-cifra"></div><div class="tp-fim" id="tp-fim"></div></div>
+      <button class="tp-play-grande" id="tp-grande" data-acao="play" aria-label="Começar">${ic('play')}</button>
+      <div class="tp-contagem" id="tp-contagem" aria-live="assertive" hidden></div>
+    </div>
+    <footer class="tp-controles tp-ui" role="toolbar" aria-label="Controles do palco">
+      <div class="grupo"><button class="btn-ic" data-acao="inicio" aria-label="Voltar ao início">${ic('cima')}</button>
+        <button class="btn-ic tp-play" data-acao="play" id="tp-play" aria-label="Começar">${ic('play')}</button></div>
+      <div class="grupo" role="group" aria-label="Velocidade">
+        <button class="btn-ic" data-acao="vel-" aria-label="Mais devagar">${ic('menos')}</button>
+        <output class="tp-num" id="p-vel" title="Velocidade"></output>
+        <button class="btn-ic" data-acao="vel+" aria-label="Mais rápido">${ic('mais')}</button></div>
+      <div class="grupo" role="group" aria-label="Tamanho da letra"><button class="btn-ic" data-acao="fonte-" aria-label="Diminuir letra">A−</button><button class="btn-ic" data-acao="fonte+" aria-label="Aumentar letra">A+</button></div>
+      <div class="grupo segmentado" role="group" aria-label="Exibição"><button data-modo="cifra">Cifra</button><button data-modo="letra">Letra</button></div>
+      <div class="grupo" role="group" aria-label="Tom">
+        <button class="btn-ic" data-acao="menos" aria-label="Descer meio tom">${ic('menos')}</button>
+        <output class="tom-atual" id="p-tom"></output>
+        <button class="btn-ic" data-acao="mais" aria-label="Subir meio tom">${ic('mais')}</button></div>
+      <button class="btn btn-mini" data-acao="espelho" id="p-espelho" aria-pressed="false" title="Para teleprompter com vidro refletor">Espelhar</button>
+    </footer>
   </div>`;
 
-  const corpo = main.querySelector('#p-corpo');
+  const tp = main.querySelector('#tp');
+  const area = main.querySelector('#tp-area');
+  const texto = main.querySelector('#tp-texto');
   const elCifra = main.querySelector('#p-cifra');
+  const elFim = main.querySelector('#tp-fim');
+  const contagem = main.querySelector('#tp-contagem');
 
-  function desenhar(rolarTopo = false) {
+  function aplicarPosicao() {
+    offset = Math.max(0, Math.min(maximo, offset));
+    texto.style.transform = `translate3d(0, ${-offset}px, 0)${espelho ? ' scaleX(-1)' : ''}`;
+  }
+
+  // A primeira linha começa na linha-guia; o fim chega quando o último trecho passa por ela.
+  function medir() {
+    const guia = Math.round(area.clientHeight * 0.34);
+    texto.style.paddingTop = guia + 'px';
+    texto.style.paddingBottom = Math.round(area.clientHeight * 0.66) + 'px';
+    area.style.setProperty('--guia', guia + 'px');
+    maximo = elCifra.offsetHeight + elFim.offsetHeight / 2;
+    aplicarPosicao();
+  }
+
+  function atualizarControles() {
     const { m, semitons } = fila[indice];
-    const bemol = cifra.usarBemol(m.tom, semitons, m.cifra);
-    elCifra.innerHTML = cifra.renderizarCifra(cifra.transporTexto(m.cifra, semitons, bemol), modo);
-    elCifra.classList.toggle('modo-letra', modo === 'letra');
-    elCifra.style.setProperty('--fs', fonte + 'px');
-    main.querySelector('#p-tit').textContent = m.titulo;
-    main.querySelector('#p-sub').textContent = [nomeFila, m.artista].filter(Boolean).join(' · ');
     main.querySelector('#p-tom').textContent = m.tom ? cifra.transporTom(m.tom, semitons) : semitons ? (semitons > 0 ? '+' : '') + semitons : '—';
     main.querySelector('#p-vel').textContent = velocidade;
-    main.querySelector('#p-rolar').innerHTML = ic(rolando ? 'pausa' : 'play');
-    main.querySelector('#p-rolar').setAttribute('aria-label', rolando ? 'Parar rolagem' : 'Rolar sozinho');
+    main.querySelector('#p-espelho').setAttribute('aria-pressed', espelho);
     main.querySelectorAll('[data-modo]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.modo === modo));
-    if (fila.length > 1) {
-      const ant = main.querySelector('#p-ant');
-      const prox = main.querySelector('#p-prox');
-      ant.disabled = indice === 0;
-      prox.disabled = indice === fila.length - 1;
-      ant.querySelector('span').textContent = indice > 0 ? fila[indice - 1].m.titulo : 'Início';
-      prox.querySelector('span').textContent = indice < fila.length - 1 ? fila[indice + 1].m.titulo : 'Fim';
-      main.querySelector('#p-pos').textContent = `${indice + 1} de ${fila.length}`;
+    const play = main.querySelector('#tp-play');
+    play.innerHTML = ic(rodando ? 'pausa' : 'play');
+    play.setAttribute('aria-label', rodando ? 'Pausar' : 'Começar');
+    tp.classList.toggle('rodando', rodando);
+    main.querySelector('#tp-grande').hidden = rodando || offset > 0 || !m.cifra.trim();
+  }
+
+  function desenhar(manterPosicao = false) {
+    const { m, semitons } = fila[indice];
+    const proporcao = maximo ? offset / maximo : 0;
+    if (m.cifra.trim()) {
+      const bemol = cifra.usarBemol(m.tom, semitons, m.cifra);
+      elCifra.innerHTML = `<h2 class="tp-titulo-musica">${esc(m.titulo)}</h2>` + cifra.renderizarCifra(cifra.transporTexto(m.cifra, semitons, bemol), modo);
+    } else {
+      elCifra.innerHTML = `<div class="tp-vazio"><h2 class="tp-titulo-musica">${esc(m.titulo)}</h2><p>Esta música ainda não tem cifra.</p>
+        <a class="btn btn-primario" href="#/m/${m.id}">${ic('editar')} Colar cifra</a></div>`;
     }
-    if (rolarTopo) corpo.scrollTop = 0;
+    elCifra.classList.toggle('modo-letra', modo === 'letra');
+    elCifra.style.setProperty('--fs', fonte + 'px');
+    // Modo cifra: acordes e letra não podem quebrar linha; diminui a fonte até a linha mais longa caber.
+    if (modo === 'cifra' && elCifra.scrollWidth > elCifra.clientWidth) {
+      const ajustada = Math.max(11, Math.floor((fonte * elCifra.clientWidth) / elCifra.scrollWidth));
+      elCifra.style.setProperty('--fs', ajustada + 'px');
+    }
+    const prox = fila[indice + 1];
+    elFim.innerHTML = prox
+      ? `<p>Próxima</p><button class="btn btn-primario" data-acao="prox">${esc(prox.m.titulo)} ${ic('seta')}</button>`
+      : `<p>${fila.length > 1 ? 'Fim do louvor' : 'Fim'}</p><a class="btn" href="${saida}">Sair do palco</a>`;
+    main.querySelector('#p-tit').textContent = m.titulo;
+    main.querySelector('#p-sub').textContent = [nomeFila, m.artista].filter(Boolean).join(' · ');
+    if (fila.length > 1) {
+      main.querySelector('#p-pos').textContent = `${indice + 1}/${fila.length}`;
+      main.querySelector('#p-ant').disabled = indice === 0;
+      main.querySelector('#p-prox').disabled = indice === fila.length - 1;
+    }
+    medir();
+    offset = manterPosicao ? proporcao * maximo : 0;
+    aplicarPosicao();
+    atualizarControles();
+  }
+
+  function passo(t) {
+    if (!rodando) return;
+    const dt = ultimoTempo ? Math.min(0.1, (t - ultimoTempo) / 1000) : 0;
+    ultimoTempo = t;
+    offset += dt * pxPorSegundo();
+    if (offset >= maximo) {
+      offset = maximo;
+      aplicarPosicao();
+      return pausar();
+    }
+    aplicarPosicao();
+    quadro = requestAnimationFrame(passo);
+  }
+
+  function mostrarUI() {
+    tp.classList.remove('ui-oculta');
+    clearTimeout(timerOcultar);
+    if (rodando) timerOcultar = setTimeout(() => tp.classList.add('ui-oculta'), 2500);
+  }
+
+  function rodar() {
+    if (!fila[indice].m.cifra.trim()) return;
+    if (offset >= maximo) offset = 0;
+    rodando = true;
+    ultimoTempo = 0;
+    quadro = requestAnimationFrame(passo);
+    atualizarControles();
+    mostrarUI();
+  }
+
+  function pausar() {
+    rodando = false;
+    cancelAnimationFrame(quadro);
+    clearTimeout(timerContagem);
+    contagem.hidden = true;
+    atualizarControles();
+    mostrarUI();
+  }
+
+  // Do início, conta 3-2-1 para dar tempo de posicionar o celular.
+  function alternar() {
+    if (rodando || !contagem.hidden) return pausar();
+    if (offset > 0 || matchMedia('(prefers-reduced-motion: reduce)').matches) return rodar();
+    let n = 3;
+    contagem.hidden = false;
+    contagem.textContent = n;
+    main.querySelector('#tp-grande').hidden = true;
+    const tic = () => {
+      n -= 1;
+      if (n <= 0) {
+        contagem.hidden = true;
+        return rodar();
+      }
+      contagem.textContent = n;
+      timerContagem = setTimeout(tic, 800);
+    };
+    timerContagem = setTimeout(tic, 800);
   }
 
   function irPara(novo) {
     if (novo < 0 || novo >= fila.length) return;
+    pausar();
     indice = novo;
-    pararRolagem();
-    desenhar(true);
-    history.replaceState(null, '', `#/palco/l/${louvorId}?i=${indice}`);
-  }
-
-  let ultimoTempo = 0;
-  let acumulado = 0;
-  function passo(t) {
-    if (!rolando) return;
-    const dt = ultimoTempo ? (t - ultimoTempo) / 1000 : 0;
-    ultimoTempo = t;
-    acumulado += dt * (4 + velocidade * 6);
-    if (acumulado >= 1) {
-      const antes = corpo.scrollTop;
-      corpo.scrollTop += Math.floor(acumulado);
-      acumulado -= Math.floor(acumulado);
-      if (corpo.scrollTop === antes && antes > 0) return pararRolagem(); // chegou ao fim
-    }
-    quadro = requestAnimationFrame(passo);
-  }
-  function pararRolagem() {
-    rolando = false;
-    cancelAnimationFrame(quadro);
+    velocidade = pref.ler(chaveVel(), pref.ler('velocidade', 5));
     desenhar();
+    if (louvorId) history.replaceState(null, '', `#/palco/l/${louvorId}?i=${indice}`);
   }
 
-  main.querySelector('.palco').addEventListener('click', (e) => {
+  // Toque, arraste e roda do mouse na área do texto.
+  let toque = null;
+  area.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('button, a')) return;
+    toque = { y: e.clientY, inicio: offset, moveu: false, id: e.pointerId };
+  });
+  area.addEventListener('pointermove', (e) => {
+    if (!toque || toque.id !== e.pointerId) return;
+    const dy = e.clientY - toque.y;
+    if (!toque.moveu && Math.abs(dy) > 8) {
+      toque.moveu = true;
+      area.setPointerCapture(e.pointerId);
+    }
+    if (toque.moveu) {
+      offset = toque.inicio - dy;
+      aplicarPosicao();
+      atualizarControles();
+    }
+  });
+  area.addEventListener('pointerup', (e) => {
+    if (!toque) return;
+    const foiToque = !toque.moveu;
+    toque = null;
+    if (!foiToque) return;
+    if (rodando && tp.classList.contains('ui-oculta')) return mostrarUI();
+    alternar();
+  });
+  area.addEventListener('pointercancel', () => (toque = null));
+  area.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    offset += e.deltaY;
+    aplicarPosicao();
+    atualizarControles();
+  }, { passive: false });
+
+  tp.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
+    mostrarUI();
     const f = fila[indice];
     if (b.dataset.modo) {
       modo = b.dataset.modo;
       pref.gravar('modoPalco', modo);
+      return desenhar(true);
     }
     switch (b.dataset.acao) {
-      case 'menos': f.semitons = f.semitons <= -11 ? 0 : f.semitons - 1; break;
-      case 'mais': f.semitons = f.semitons >= 11 ? 0 : f.semitons + 1; break;
-      case 'fonte-': fonte = Math.max(14, fonte - 2); pref.gravar('fontePalco', fonte); break;
-      case 'fonte+': fonte = Math.min(56, fonte + 2); pref.gravar('fontePalco', fonte); break;
-      case 'vel-': velocidade = Math.max(1, velocidade - 1); pref.gravar('velocidade', velocidade); break;
-      case 'vel+': velocidade = Math.min(10, velocidade + 1); pref.gravar('velocidade', velocidade); break;
-      case 'rolar':
-        if (rolando) return pararRolagem();
-        rolando = true;
-        ultimoTempo = 0;
-        quadro = requestAnimationFrame(passo);
-        break;
+      case 'play': return alternar();
+      case 'inicio': pausar(); offset = 0; aplicarPosicao(); return atualizarControles();
+      case 'vel-': velocidade = Math.max(VEL_MIN, velocidade - 1); pref.gravar(chaveVel(), velocidade); pref.gravar('velocidade', velocidade); return atualizarControles();
+      case 'vel+': velocidade = Math.min(VEL_MAX, velocidade + 1); pref.gravar(chaveVel(), velocidade); pref.gravar('velocidade', velocidade); return atualizarControles();
+      case 'fonte-': fonte = Math.max(14, fonte - 2); pref.gravar('fontePalco2', fonte); return desenhar(true);
+      case 'fonte+': fonte = Math.min(72, fonte + 2); pref.gravar('fontePalco2', fonte); return desenhar(true);
+      case 'menos': f.semitons = f.semitons <= -11 ? 0 : f.semitons - 1; return desenhar(true);
+      case 'mais': f.semitons = f.semitons >= 11 ? 0 : f.semitons + 1; return desenhar(true);
+      case 'espelho': espelho = !espelho; pref.gravar('espelho', espelho); aplicarPosicao(); return atualizarControles();
+      case 'ant': return irPara(indice - 1);
+      case 'prox': return irPara(indice + 1);
       case 'tela':
         if (document.fullscreenElement) document.exitFullscreen();
         else document.documentElement.requestFullscreen?.().catch(() => aviso('Tela cheia não disponível neste aparelho.'));
-        break;
-      case 'ant': return irPara(indice - 1);
-      case 'prox': return irPara(indice + 1);
     }
-    desenhar();
   });
 
-  // Pedal Bluetooth e teclado: ←/→ troca de música, PageUp/PageDown/espaço rolam.
+  // Teclado e pedal Bluetooth.
   function teclas(e) {
     if (e.target.closest('input, select, textarea')) return;
-    const pagina = corpo.clientHeight * 0.8;
-    if (e.key === 'ArrowRight') irPara(indice + 1);
-    else if (e.key === 'ArrowLeft') irPara(indice - 1);
-    else if (e.key === 'PageDown' || (e.key === ' ' && !e.target.closest('button'))) corpo.scrollBy({ top: pagina, behavior: 'smooth' });
-    else if (e.key === 'PageUp') corpo.scrollBy({ top: -pagina, behavior: 'smooth' });
-    else if (e.key === 'Escape' && !document.fullscreenElement) location.hash = saida;
+    const pagina = area.clientHeight * 0.6;
+    const k = e.key;
+    if (k === ' ' || k === 'Enter') { if (e.target.closest('button, a')) return; alternar(); }
+    else if (k === 'ArrowRight') irPara(indice + 1);
+    else if (k === 'ArrowLeft') irPara(indice - 1);
+    else if (k === 'ArrowUp') { velocidade = Math.min(VEL_MAX, velocidade + 1); pref.gravar(chaveVel(), velocidade); atualizarControles(); }
+    else if (k === 'ArrowDown') { velocidade = Math.max(VEL_MIN, velocidade - 1); pref.gravar(chaveVel(), velocidade); atualizarControles(); }
+    else if (k === 'PageDown') { offset += pagina; aplicarPosicao(); }
+    else if (k === 'PageUp') { offset -= pagina; aplicarPosicao(); }
+    else if (k === 'Home') { pausar(); offset = 0; aplicarPosicao(); }
+    else if (k === 'Escape' && !document.fullscreenElement) location.hash = saida;
     else return;
     e.preventDefault();
+    mostrarUI();
   }
   document.addEventListener('keydown', teclas);
+  const aoRedimensionar = () => medir();
+  addEventListener('resize', aoRedimensionar);
+  // As fontes podem terminar de carregar depois: medir de novo.
+  document.fonts?.ready.then(() => main.contains(area) && medir());
 
-  // Mantém a tela acesa enquanto estiver no palco.
   async function manterAcesa() {
     try {
       if ('wakeLock' in navigator && document.visibilityState === 'visible') travaTela = await navigator.wakeLock.request('screen');
@@ -911,15 +1062,20 @@ function vPalco(params, { musicaId, louvorId }) {
   manterAcesa();
 
   limpezas.push(() => {
-    rolando = false;
+    rodando = false;
     cancelAnimationFrame(quadro);
+    clearTimeout(timerOcultar);
+    clearTimeout(timerContagem);
     document.removeEventListener('keydown', teclas);
     document.removeEventListener('visibilitychange', aoVoltar);
+    removeEventListener('resize', aoRedimensionar);
     travaTela?.release().catch(() => {});
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   });
-  desenhar(true);
-  corpo.focus({ preventScroll: true });
+
+  velocidade = pref.ler(chaveVel(), pref.ler('velocidade', 5));
+  desenhar();
+  area.focus({ preventScroll: true });
 }
 
 // ---------- Ajustes ----------

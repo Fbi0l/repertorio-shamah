@@ -1,6 +1,6 @@
 // Service worker: guarda o app no aparelho para abrir sem internet.
 // Ao publicar mudanças nos arquivos, aumente a VERSAO para os aparelhos baixarem a nova.
-const VERSAO = 'repertorio-v5';
+const VERSAO = 'repertorio-v6';
 const ARQUIVOS = [
   './',
   './index.html',
