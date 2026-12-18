@@ -6,7 +6,7 @@ PWA para a banda do ministério de louvor: lista de músicas com cifra e letra, 
 ## Stack
 - Front-end: HTML, CSS e JavaScript puro (módulos ES, sem framework, sem build).
 - Back-end: Supabase (só Postgres). Acesso via REST direto (`fetch`), sem a biblioteca supabase-js.
-- Hospedagem: GitHub Pages, branch `main`, raiz. Site: https://fbi0l.github.io/repertorio-shamah/ (repositório Fbi0l/repertorio-shamah).
+- Hospedagem: Vercel (projeto `repertorio-shamah`, plano Hobby, conta fbi0l), publica sozinho a cada push na `main`. Site oficial: https://repertorio-shamah.vercel.app/ — o GitHub Pages (https://fbi0l.github.io/repertorio-shamah/) também está ligado como cópia. Repositório: Fbi0l/repertorio-shamah.
 - Configuração: `js/config.js` (URL + chave pública). Vazio = modo local (dados só no aparelho).
 - Projeto Supabase: `repertorio-ministerio` (ref `jfsmjtxbejugnytgdqbf`, região sa-east-1), na organização "Ministério Shamah" da conta oministerioshamahoficial@gmail.com. Banco criado em 18/12/2026 pelo SQL Editor com `001_repertorio.sql`. O conector do Supabase do Claude está ligado a outra conta (pessoal) e não enxerga este projeto.
 
