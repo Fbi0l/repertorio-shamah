@@ -1,0 +1,66 @@
+# Repertório do Ministério
+
+## O que é
+PWA para a banda do ministério de louvor: lista de músicas com cifra e letra, transposição de tom, louvores/missões (sequência de músicas com o tom de cada uma), modo palco e uso offline. Acesso livre, sem login: todos da banda veem e editam.
+
+## Stack
+- Front-end: HTML, CSS e JavaScript puro (módulos ES, sem framework, sem build).
+- Back-end: Supabase (só Postgres). Acesso via REST direto (`fetch`), sem a biblioteca supabase-js.
+- Hospedagem: GitHub Pages ou Vercel (site estático, rotas por `#`).
+- Configuração: `js/config.js` (URL + chave pública). Vazio = modo local (dados só no aparelho).
+- Projeto Supabase: `repertorio-ministerio` (ref `jfsmjtxbejugnytgdqbf`, região sa-east-1), na organização "Ministério Shamah" da conta oministerioshamahoficial@gmail.com. Banco criado em 18/12/2026 pelo SQL Editor com `001_repertorio.sql`. O conector do Supabase do Claude está ligado a outra conta (pessoal) e não enxerga este projeto.
+
+## Estrutura de pastas
+/index.html            casca única do app (SPA com rotas por hash)
+/sw.js                 service worker (cache do app; aumentar VERSAO a cada publicação)
+/manifest.webmanifest  dados do PWA
+/css/vidro.css         tema (variáveis) e componentes de vidro, abas, botões, diálogos
+/css/app.css           layout das telas, cifra, palco e impressão
+/js/app.js             rotas e telas
+/js/api.js             dados: REST do Supabase + cópia offline em localStorage
+/js/cifra.js           reconhece, transpõe e renderiza cifras
+/js/menus.js           barra de abas com indicador deslizante
+/js/util.js            esc, avisos, diálogos, download, preferências
+/supabase/migrations/  SQL versionado (fonte da verdade do banco)
+/icons/                ícones do PWA (gerados de icone.svg)
+
+## Rotas
+`#/` músicas · `#/m/:id?t=semitons&de=louvorId` · `#/m/novo` · `#/m/:id/editar` · `#/l` louvores · `#/l/:id` · `#/l/novo?musica=&tom=` · `#/l/:id/editar` · `#/palco/m/:id?t=` · `#/palco/l/:id?i=` · `#/ajustes`
+
+## Banco de dados (Supabase)
+- `musicas` — título, artista, tom, bpm, temas (text[]), cifra (texto), link, excluida.
+- `louvores` — nome, tipo (`louvor` | `missao`), data, local, observacoes, itens (jsonb `[{musica_id, tom}]`), excluido.
+- `historico` — versão anterior de cada linha alterada (trigger); só visível pelo painel do Supabase.
+
+Regras:
+- RLS ligado. `anon` pode ler, cadastrar e editar; não pode apagar (DELETE/TRUNCATE revogados). "Excluir" = lixeira (`excluida`/`excluido`), restaurável em Ajustes.
+- `atualizado_em` é definido por trigger e usado para evitar que uma edição sobrescreva outra (PATCH filtra pela versão).
+- Limites de tamanho por CHECK (cifra até 50 mil caracteres, até 60 músicas por louvor).
+- Toda mudança de banco vira nova migration em `supabase/migrations/`.
+- Chave pública (anon/publishable) pode ir no front-end; `service_role`/secret nunca.
+
+## Formato da cifra
+Acordes numa linha e letra embaixo (como em sites de cifra). Seções: `[Refrão]` ou `Intro: G D`. Acorde no meio da letra: `[G]Texto`. Linhas de tablatura (`e|--`) são preservadas e escondidas no modo letra.
+
+## Visual
+Padrão `estilo-visual-fabio`: vidro, paleta Plum/Violet (`--cor-fundo #120a1f`, `--cor-destaque #b48cff`) com acordes em dourado (`--cor-acorde #f7cb6b`) e missão em verde-água (`--cor-missao`). Abas: estilo Liquid Glass (pílula que desliza). Palco: superfície sólida escura, sem vidro.
+
+## Comandos
+- Rodar localmente: `python3 -m http.server 8080` na raiz e abrir http://localhost:8080
+- Aplicar o banco: colar `supabase/migrations/001_repertorio.sql` no SQL Editor do Supabase (ou `supabase db push`).
+
+## Ao terminar uma mudança
+1. Conferir duplicação, código morto e dependências escondidas no que foi tocado.
+2. Se mudou arquivo do app: aumentar `VERSAO` em `sw.js` (e incluir arquivo novo na lista `ARQUIVOS`).
+3. Testar no navegador: lista, música (transpor, letra), editor, louvor, palco e offline. Testes automáticos devem forçar `config.js` vazio (modo local) para não gravar no banco real.
+4. Atualizar este CLAUDE.md se estrutura, banco ou rotas mudarem.
+
+## Não fazer
+- Não expor `service_role`. Não desligar RLS. Não liberar DELETE para `anon`.
+- Não renderizar texto do usuário sem `esc()` (risco de XSS: qualquer um edita).
+
+## Contexto extra
+- Acesso sem login foi pedido pelo dono; quem tiver o link pode editar. Se houver abuso, o próximo passo é um código da banda ou login por link mágico.
+- A lista completa é baixada de uma vez (até 5000 registros) e guardada no aparelho para uso offline. Edição exige internet.
+
+Pendências e melhorias: ver GitHub Issues do repositório.
