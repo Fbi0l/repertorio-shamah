@@ -94,6 +94,10 @@ select option, select optgroup { background: var(--cor-solida); color: var(--cor
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; }
 .chip { padding: 2px 10px; border-radius: 999px; font-size: 0.8rem; background: rgb(255 255 255 / 0.09); border: 1px solid var(--vidro-borda); color: var(--cor-texto-suave); }
 
+/* Selo de música sem cifra */
+.pill-sem { flex: none; padding: 2px 9px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; color: var(--cor-texto-suave); border: 1px dashed rgb(255 255 255 / 0.3); vertical-align: middle; }
+h2 .pill-sem { font-size: 0.8rem; margin-left: 6px; }
+
 /* Música */
 .cab-musica { margin-bottom: 14px; display: grid; gap: 4px; justify-items: start; }
 .obs { margin: 6px 0 0; white-space: pre-wrap; color: var(--cor-texto-suave); }
@@ -128,6 +132,10 @@ select option, select optgroup { background: var(--cor-solida); color: var(--cor
 .cifra.modo-letra { font-family: var(--fonte); font-size: calc(var(--fs) * 1.08); line-height: 1.65; }
 .cifra.modo-letra .ln { white-space: pre-wrap; }
 .so-impressao { display: none; }
+.sem-cifra { font-family: var(--fonte); text-align: center; padding: 18px 6px; color: var(--cor-texto-suave); line-height: 1.5; }
+.sem-cifra strong { color: var(--cor-texto); }
+.acoes-centro { justify-content: center; }
+.dialogo-colar textarea { font-family: var(--fonte-mono); font-size: 0.85rem; white-space: pre; overflow-x: auto; min-height: 240px; }
 
 /* Em telas maiores a barra de controles acompanha a rolagem. */
 @media (min-width: 720px) and (min-height: 600px) {

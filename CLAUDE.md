@@ -42,7 +42,7 @@ Regras:
 - Chave pública (anon/publishable) pode ir no front-end; `service_role`/secret nunca.
 
 ## Formato da cifra
-Acordes numa linha e letra embaixo (como em sites de cifra). Seções: `[Refrão]` ou `Intro: G D`. Acorde no meio da letra: `[G]Texto`. Linhas de tablatura (`e|--`) são preservadas e escondidas no modo letra.
+Acordes numa linha e letra embaixo (como em sites de cifra). Música sem cifra mostra "Buscar cifra" (link de busca do Cifra Club) e "Colar cifra" (lê a área de transferência quando o navegador deixa; senão a pessoa cola no campo). `prepararColagem()` em `js/cifra.js` tira a linha `tom: X` e usa como tom da música; se o tom mudar, os louvores que usavam o tom antigo recebem esse tom no item para não mudar o que a banda toca. Ajustes lista as músicas sem cifra. O app nunca busca cifras sozinho em outros sites (direito autoral). Seções: `[Refrão]` ou `Intro: G D`. Acorde no meio da letra: `[G]Texto`. Linhas de tablatura (`e|--`) são preservadas e escondidas no modo letra.
 
 ## Visual
 Identidade do Ministério Shamah: **só preto, branco e amarelo** (o dono pediu sem lilás). Variáveis em `css/vidro.css`: `--cor-fundo #0a0a0a`, `--cor-texto #fff`, `--cor-destaque` e `--cor-acorde #ffc700`. Selo Louvor amarelo, selo Missão branco. Vidro escuro (padrão `estilo-visual-fabio`), abas Liquid Glass com brilho amarelo; palco em superfície sólida preta.

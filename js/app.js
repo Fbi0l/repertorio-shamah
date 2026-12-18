@@ -152,6 +152,7 @@ function vMusicas() {
             (m) => `<li><a class="item" href="#/m/${m.id}">
               <span class="item-txt"><span class="item-tit">${esc(m.titulo)}</span>
               <span class="item-sub">${esc([m.artista, ...(m.temas || [])].filter(Boolean).join(' · '))}</span></span>
+              ${m.cifra.trim() ? '' : '<span class="pill-sem">sem cifra</span>'}
               ${m.tom ? `<span class="pill-tom" title="Tom">${esc(m.tom)}</span>` : ''}
               ${ic('seta')}</a></li>`
           )
@@ -225,7 +226,14 @@ function vMusica(params, id) {
 
   function desenhar() {
     const bemol = cifra.usarBemol(m.tom, semitons, m.cifra);
-    elCifra.innerHTML = m.cifra.trim() ? cifra.renderizarCifra(cifra.transporTexto(m.cifra, semitons, bemol), modo) : '<p class="vazio">Sem cifra cadastrada.</p>';
+    elCifra.innerHTML = m.cifra.trim()
+      ? cifra.renderizarCifra(cifra.transporTexto(m.cifra, semitons, bemol), modo)
+      : `<div class="sem-cifra">
+          <p><strong>Esta música ainda não tem cifra.</strong><br>Busque a versão da banda, copie a cifra inteira e toque em “Colar cifra”.</p>
+          <div class="acoes acoes-centro">
+            <a class="btn" href="${esc(linkBusca(m))}" target="_blank" rel="noopener noreferrer">${ic('busca')} Buscar cifra</a>
+            <button class="btn btn-primario" data-acao="colar">${ic('ok')} Colar cifra</button>
+          </div></div>`;
     elCifra.classList.toggle('modo-letra', modo === 'letra');
     elCifra.style.setProperty('--fs', fonte + 'px');
     const tom = cifra.transporTom(m.tom, semitons);
@@ -235,6 +243,10 @@ function vMusica(params, id) {
     main.querySelector('#tom-impressao').textContent = tom ? 'Tom: ' + tom : '';
     main.querySelectorAll('[data-modo]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.modo === modo));
   }
+
+  elCifra.addEventListener('click', (e) => {
+    if (e.target.closest('[data-acao="colar"]')) colarCifra(m.id);
+  });
 
   main.querySelector('.barra').addEventListener('click', async (e) => {
     const b = e.target.closest('button');
@@ -267,6 +279,72 @@ function vMusica(params, id) {
     if (!nova || nova.excluida || nova.atualizado_em !== m.atualizado_em) rotear(true);
   };
   desenhar();
+}
+
+function linkBusca(m) {
+  if (m.link && /cifraclub\.com\.br/.test(m.link)) return m.link;
+  return 'https://www.cifraclub.com.br/?q=' + encodeURIComponent([m.titulo, m.artista].filter(Boolean).join(' '));
+}
+
+// Abre uma janela com o que está copiado no celular (quando o navegador deixa ler)
+// para a pessoa conferir e salvar. Sem permissão, ela cola no campo com o dedo.
+async function colarCifra(id) {
+  let copiado = '';
+  try {
+    copiado = navigator.clipboard?.readText ? await navigator.clipboard.readText() : '';
+  } catch {
+    /* navegador não deixou ler: a pessoa cola manualmente */
+  }
+  const m = api.musica(id);
+  const d = abrirDialogo(`<h2>Colar cifra · ${esc(m.titulo)}</h2>
+    <p class="item-sub">${copiado ? 'Confira se é a cifra certa e toque em Salvar.' : 'Toque no campo, segure e escolha “Colar”.'}</p>
+    <label class="campo"><span class="sr">Cifra</span>
+      <textarea id="txt-colar" rows="12" maxlength="60000" spellcheck="false" placeholder="Cole aqui a cifra copiada">${esc(copiado)}</textarea></label>
+    <p class="item-sub" id="tom-colar"></p>
+    <p class="erro-form" id="erro-colar" role="alert"></p>
+    <div class="acoes"><button class="btn" data-fechar>Cancelar</button><button class="btn btn-primario" id="salvar-colar">${ic('ok')} Salvar</button></div>`, 'dialogo-colar');
+  const txt = d.querySelector('#txt-colar');
+  const mostrarTom = () => {
+    const { cifra: c, tom } = cifra.prepararColagem(txt.value);
+    const detectado = tom || primeiroAcorde(c);
+    d.querySelector('#tom-colar').textContent = detectado ? `Tom da cifra: ${detectado}` : '';
+  };
+  txt.addEventListener('input', mostrarTom);
+  mostrarTom();
+  if (!copiado) txt.focus();
+
+  d.querySelector('#salvar-colar').addEventListener('click', async (e) => {
+    const botao = e.currentTarget;
+    const erro = d.querySelector('#erro-colar');
+    const { cifra: texto, tom } = cifra.prepararColagem(txt.value);
+    if (!texto) {
+      erro.textContent = 'Cole a cifra no campo antes de salvar.';
+      return txt.focus();
+    }
+    if (texto.length > 50000) {
+      erro.textContent = 'Essa cifra é grande demais (máximo de 50 mil caracteres).';
+      return;
+    }
+    const atual = api.musica(id);
+    const tomAntigo = atual.tom || '';
+    const tomCifra = tom || primeiroAcorde(texto);
+    botaoCarregando(botao, true);
+    try {
+      await api.salvarMusica({ ...atual, cifra: texto, tom: tomCifra || tomAntigo || null });
+      // A cifra veio em outro tom: os louvores que usavam o tom antigo continuam nele.
+      if (tomAntigo && tomCifra && tomCifra !== tomAntigo) {
+        for (const l of api.louvores()) {
+          if (!l.itens.some((it) => it.musica_id === id && !it.tom)) continue;
+          await api.salvarLouvor({ ...l, itens: l.itens.map((it) => (it.musica_id === id && !it.tom ? { ...it, tom: tomAntigo } : it)) });
+        }
+        aviso(`Cifra salva no tom ${tomCifra}. Nos louvores ela continua em ${tomAntigo}.`);
+      } else aviso('Cifra salva.');
+      d.close();
+    } catch (err) {
+      erro.textContent = err.message;
+      botaoCarregando(botao, false);
+    }
+  });
 }
 
 function escolherLouvor(m, semitons) {
@@ -375,15 +453,16 @@ function vEditorMusica(params, id) {
       return form.link.focus();
     }
     const temas = [...new Set(form.temas.value.split(',').map((t) => t.trim().toLowerCase()).filter(Boolean))].slice(0, 20);
+    const colada = cifra.prepararColagem(form.cifra.value);
     const dados = {
       ...(m || {}),
       titulo,
       artista: form.artista.value.trim() || null,
-      tom: form.tom.value || primeiroAcorde(form.cifra.value) || null,
+      tom: form.tom.value || colada.tom || primeiroAcorde(colada.cifra) || null,
       bpm,
       temas,
       link: link || null,
-      cifra: form.cifra.value.replace(/\s+$/, ''),
+      cifra: colada.cifra,
     };
     const botao = form.querySelector('[type=submit]');
     botaoCarregando(botao, true);
@@ -848,6 +927,7 @@ function vAjustes() {
   const d = api.obter();
   const lixoM = d.musicas.filter((m) => m.excluida).sort(porTitulo);
   const lixoL = d.louvores.filter((l) => l.excluido);
+  const semCifra = api.musicas().filter((m) => !m.cifra.trim()).sort(porTitulo);
   const ehIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
   const instalado = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 
@@ -863,6 +943,16 @@ function vAjustes() {
         <div><dt>No aparelho</dt><dd>${api.musicas().length} músicas · ${api.louvores().length} louvores/missões</dd></div>
       </dl>
       ${api.modoLocal ? '<p class="nota">Para a banda toda ver e editar o mesmo repertório, preencha o arquivo <code>js/config.js</code> com os dados do Supabase.</p>' : `<button class="btn" id="sinc">${ic('sinc')} Atualizar agora</button>`}
+    </div>
+
+    <div class="painel vidro bloco">
+      <h2>Sem cifra ${semCifra.length ? `<span class="pill-sem">${semCifra.length}</span>` : ''}</h2>
+      ${
+        semCifra.length
+          ? `<p class="nota">Abra cada uma, toque em “Buscar cifra”, copie e toque em “Colar cifra”.</p>
+            <ul class="lista">${semCifra.map((m) => `<li><a class="item" href="#/m/${m.id}"><span class="item-txt"><span class="item-tit">${esc(m.titulo)}</span><span class="item-sub">${esc([m.artista, ...(m.temas || [])].filter(Boolean).join(' · '))}</span></span>${ic('seta')}</a></li>`).join('')}</ul>`
+          : '<p class="nota">Todas as músicas já têm cifra.</p>'
+      }
     </div>
 
     <div class="painel vidro bloco">

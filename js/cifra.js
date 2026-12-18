@@ -194,6 +194,21 @@ export function renderizarCifra(texto, modo = 'cifra') {
   return saida.join('');
 }
 
+// Limpa uma cifra colada de um site: tira a linha "tom: X" (e devolve o tom) e espaços sobrando.
+export function prepararColagem(bruto) {
+  let tom = '';
+  const linhas = normalizar(bruto)
+    .replace(/\u00a0/g, ' ')
+    .split('\n')
+    .filter((l) => {
+      const m = l.match(/^\s*tom:\s*([A-G][#b]?(?:m(?!aj))?)/i);
+      if (!m) return true;
+      if (!tom) tom = m[1][0].toUpperCase() + m[1].slice(1);
+      return false;
+    });
+  return { cifra: linhas.join('\n').replace(/^(\s*\n)+/, '').replace(/\s+$/, ''), tom };
+}
+
 // Versão em texto puro (para baixar). No modo letra, tira acordes e tablaturas.
 export function textoParaBaixar(texto, modo = 'cifra') {
   const t = normalizar(texto);
