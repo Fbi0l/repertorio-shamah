@@ -274,7 +274,7 @@ function escolherLouvor(m, semitons) {
   const lista = api
     .louvores()
     .filter((l) => !l.data || l.data >= hoje())
-    .sort((a, b) => (a.data || '9999').localeCompare(b.data || '9999'));
+    .sort((a, b) => (a.data || '9999').localeCompare(b.data || '9999') || a.nome.localeCompare(b.nome, 'pt-BR', { numeric: true }));
   const d = abrirDialogo(`<h2>Pôr “${esc(m.titulo)}” num louvor</h2>
     ${tom ? `<p class="item-sub">Vai no tom ${esc(tom)}.</p>` : ''}
     <ul class="lista lista-dialogo">${
@@ -425,7 +425,8 @@ function vLouvores() {
   function atualizar() {
     main.querySelectorAll('[data-tipo]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.tipo === filtroLouvores));
     const todos = api.louvores().filter((l) => filtroLouvores === 'todos' || l.tipo === filtroLouvores);
-    const proximos = todos.filter((l) => !l.data || l.data >= hoje()).sort((a, b) => (a.data || '9999').localeCompare(b.data || '9999'));
+    const porNome = (a, b) => a.nome.localeCompare(b.nome, 'pt-BR', { numeric: true, sensitivity: 'base' });
+    const proximos = todos.filter((l) => !l.data || l.data >= hoje()).sort((a, b) => (a.data || '9999').localeCompare(b.data || '9999') || porNome(a, b));
     const anteriores = todos.filter((l) => l.data && l.data < hoje()).sort((a, b) => b.data.localeCompare(a.data));
     const cartao = (l) => `<li><a class="item" href="#/l/${l.id}">
       <span class="selo selo-${l.tipo}">${TIPOS[l.tipo]}</span>
