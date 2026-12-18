@@ -1,27 +1,32 @@
-/* Tema e componentes de vidro (paleta Plum/Violet + dourado nos acordes).
+/* Fontes da marca (arquivos locais para funcionar offline; licença OFL em /fonts). */
+@font-face { font-family: 'Archivo Black'; src: url('../fonts/archivo-black.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Outfit'; src: url('../fonts/outfit.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+
+/* Tema e componentes de vidro: identidade do Ministério Shamah (preto, branco e amarelo).
    Todas as telas usam estas variáveis e classes. */
 :root {
   color-scheme: dark;
-  --cor-fundo: #120a1f;
-  --cor-fundo-2: #1f1036;
-  --cor-superficie: #2a1846;
-  --cor-solida: #1d1230;
-  --cor-texto: #f5f0fb;
-  --cor-texto-suave: #c8bbdb;
-  --cor-destaque: #b48cff;
-  --cor-destaque-forte: #8f5cf7;
-  --cor-sobre-destaque: #170c26;
-  --cor-acorde: #f7cb6b;
-  --cor-missao: #5fd4b4;
+  --cor-fundo: #0a0a0a;
+  --cor-fundo-2: #17140a;
+  --cor-superficie: #1c1c1c;
+  --cor-solida: #161616;
+  --cor-texto: #ffffff;
+  --cor-texto-suave: #c4c4c4;
+  --cor-destaque: #ffc700;
+  --cor-destaque-forte: #e6b300;
+  --cor-sobre-destaque: #0a0a0a;
+  --cor-acorde: #ffc700;
+  --cor-missao: #ffffff;
   --cor-perigo: #ff8a9a;
   --vidro-bg: rgb(255 255 255 / 0.08);
-  --vidro-bg-forte: rgb(40 24 66 / 0.78);
+  --vidro-bg-forte: rgb(24 24 24 / 0.84);
   --vidro-borda: rgb(255 255 255 / 0.14);
   --vidro-blur: 20px;
   --raio: 22px;
   --raio-pequeno: 14px;
-  --sombra: 0 10px 30px rgb(5 0 15 / 0.45);
-  --fonte: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --sombra: 0 10px 30px rgb(0 0 0 / 0.5);
+  --fonte: 'Outfit', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --fonte-titulo: 'Archivo Black', 'Outfit', system-ui, sans-serif;
   --fonte-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'Roboto Mono', 'Liberation Mono', monospace;
   --rapido: 180ms;
   --medio: 280ms;
@@ -52,12 +57,12 @@ body {
   height: 46vmax;
   border-radius: 50%;
   filter: blur(70px);
-  opacity: 0.45;
+  opacity: 0.14;
   animation: flutuar 26s ease-in-out infinite alternate;
 }
-.fundo span:nth-child(1) { background: #6d3fd1; top: -14vmax; right: -10vmax; }
-.fundo span:nth-child(2) { background: #b0418f; bottom: -18vmax; left: -14vmax; animation-delay: -9s; opacity: 0.32; }
-.fundo span:nth-child(3) { background: #c48a2c; top: 40%; left: 55%; width: 26vmax; height: 26vmax; animation-delay: -16s; opacity: 0.16; }
+.fundo span:nth-child(1) { background: #ffc700; top: -14vmax; right: -10vmax; }
+.fundo span:nth-child(2) { background: #ffffff; bottom: -18vmax; left: -14vmax; animation-delay: -9s; opacity: 0.07; }
+.fundo span:nth-child(3) { background: #ffc700; top: 40%; left: 55%; width: 26vmax; height: 26vmax; animation-delay: -16s; opacity: 0.08; }
 @keyframes flutuar { to { transform: translate3d(-6vmax, 5vmax, 0) scale(1.08); } }
 
 /* Vidro */
@@ -90,10 +95,10 @@ body {
 .btn { min-height: 44px; padding: 0.55em 1.05em; }
 .btn-ic { width: 44px; height: 44px; flex: none; font-size: 0.95rem; }
 .btn-mini { min-height: 34px; padding: 0.3em 0.8em; font-size: 0.85rem; }
-.btn:hover, .btn-ic:hover { background: rgb(255 255 255 / 0.17); box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1), 0 6px 18px rgb(143 92 247 / 0.25); }
+.btn:hover, .btn-ic:hover { background: rgb(255 255 255 / 0.17); box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1), 0 6px 18px rgb(255 199 0 / 0.22); }
 .btn:active, .btn-ic:active { transform: scale(0.97); }
 .btn-primario { background: var(--cor-destaque); color: var(--cor-sobre-destaque); border-color: transparent; }
-.btn-primario:hover { background: #c6a6ff; }
+.btn-primario:hover { background: #ffd640; }
 .btn-perigo { color: var(--cor-perigo); border-color: rgb(255 138 154 / 0.4); }
 .btn:disabled, .btn-ic:disabled, .desativado { opacity: 0.45; cursor: not-allowed; pointer-events: none; }
 .carregando { position: relative; color: transparent !important; }
@@ -135,7 +140,7 @@ body {
   width: min(420px, calc(100% - 28px));
   padding: 6px;
   border-radius: 999px;
-  background: rgb(30 16 52 / 0.55);
+  background: rgb(20 20 20 / 0.6);
 }
 .abas a {
   position: relative;
@@ -165,7 +170,7 @@ body {
   border-radius: 999px;
   background: linear-gradient(180deg, rgb(255 255 255 / 0.24), rgb(255 255 255 / 0.08));
   border: 1px solid rgb(255 255 255 / 0.28);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), 0 4px 16px rgb(143 92 247 / 0.35);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), 0 4px 16px rgb(255 199 0 / 0.3);
   transform: translateX(calc(var(--i) * 100%));
   transition: transform var(--medio) cubic-bezier(.3, 1.3, .5, 1);
 }
@@ -182,7 +187,7 @@ body {
   overflow: auto;
 }
 .dialogo[open] { animation: abrir var(--medio) ease-out; }
-.dialogo::backdrop { background: rgb(8 3 16 / 0.6); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+.dialogo::backdrop { background: rgb(0 0 0 / 0.65); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
 .dialogo h2 { margin: 0 0 10px; font-size: 1.2rem; }
 @keyframes abrir { from { opacity: 0; transform: translateY(8px) scale(0.97); } }
 

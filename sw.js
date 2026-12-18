@@ -1,6 +1,6 @@
 // Service worker: guarda o app no aparelho para abrir sem internet.
 // Ao publicar mudanças nos arquivos, aumente a VERSAO para os aparelhos baixarem a nova.
-const VERSAO = 'repertorio-v1';
+const VERSAO = 'repertorio-v2';
 const ARQUIVOS = [
   './',
   './index.html',
@@ -13,7 +13,11 @@ const ARQUIVOS = [
   './js/config.js',
   './js/menus.js',
   './js/util.js',
-  './icons/icone.svg',
+  './icons/favicon-64.png',
+  './img/logo-shamah.webp',
+  './img/logo-shamah-p.webp',
+  './fonts/archivo-black.woff2',
+  './fonts/outfit.woff2',
   './icons/icone-192.png',
   './icons/icone-512.png',
   './icons/icone-180.png',

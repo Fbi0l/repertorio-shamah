@@ -103,6 +103,7 @@ function textoMusica(m, semitons, modo) {
 // ---------- Músicas ----------
 function vMusicas() {
   main.innerHTML = `<section class="pagina">
+    <img class="hero-logo" src="img/logo-shamah.webp" alt="Ministério de Louvor Shamah — Deus presente" width="1100" height="413">
     <div class="cab-pagina">
       <div><p class="sobretitulo">${esc(NOME_MINISTERIO)}</p><h1>Músicas</h1></div>
       <a class="btn btn-primario" href="#/m/novo">${ic('mais')} Nova música</a>
@@ -975,7 +976,7 @@ window.addEventListener('beforeinstallprompt', (e) => {
 });
 
 // ---------- Início ----------
-document.title = `Repertório · ${NOME_MINISTERIO}`;
+document.title = 'Shamah · Repertório';
 api.semearExemplo();
 mostrarStatus();
 rotear();

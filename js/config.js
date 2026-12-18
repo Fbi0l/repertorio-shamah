@@ -5,4 +5,4 @@
 export const SUPABASE_URL = 'https://jfsmjtxbejugnytgdqbf.supabase.co';
 export const SUPABASE_ANON_KEY = 'sb_publishable_Q_gdLfOpvO-gDLnxFWnGFA_zAadFvLc';
 
-export const NOME_MINISTERIO = 'Ministério Shamah';
+export const NOME_MINISTERIO = 'Shamah · Deus presente';

@@ -22,7 +22,9 @@ PWA para a banda do ministério de louvor: lista de músicas com cifra e letra, 
 /js/menus.js           barra de abas com indicador deslizante
 /js/util.js            esc, avisos, diálogos, download, preferências
 /supabase/migrations/  SQL versionado (fonte da verdade do banco)
-/icons/                ícones do PWA (gerados de icone.svg)
+/icons/                ícones do PWA (gerados da logo)
+/img/                  logo do ministério
+/fonts/                fontes da marca (Archivo Black, Outfit)
 
 ## Rotas
 `#/` músicas · `#/m/:id?t=semitons&de=louvorId` · `#/m/novo` · `#/m/:id/editar` · `#/l` louvores · `#/l/:id` · `#/l/novo?musica=&tom=` · `#/l/:id/editar` · `#/palco/m/:id?t=` · `#/palco/l/:id?i=` · `#/ajustes`
@@ -43,7 +45,9 @@ Regras:
 Acordes numa linha e letra embaixo (como em sites de cifra). Seções: `[Refrão]` ou `Intro: G D`. Acorde no meio da letra: `[G]Texto`. Linhas de tablatura (`e|--`) são preservadas e escondidas no modo letra.
 
 ## Visual
-Padrão `estilo-visual-fabio`: vidro, paleta Plum/Violet (`--cor-fundo #120a1f`, `--cor-destaque #b48cff`) com acordes em dourado (`--cor-acorde #f7cb6b`) e missão em verde-água (`--cor-missao`). Abas: estilo Liquid Glass (pílula que desliza). Palco: superfície sólida escura, sem vidro.
+Identidade do Ministério Shamah: **só preto, branco e amarelo** (o dono pediu sem lilás). Variáveis em `css/vidro.css`: `--cor-fundo #0a0a0a`, `--cor-texto #fff`, `--cor-destaque` e `--cor-acorde #ffc700`. Selo Louvor amarelo, selo Missão branco. Vidro escuro (padrão `estilo-visual-fabio`), abas Liquid Glass com brilho amarelo; palco em superfície sólida preta.
+- Logo: `img/logo-shamah.webp` (tela inicial) e `img/logo-shamah-p.webp` (cabeçalho), feitas a partir da arte enviada pelo dono (guitarra branca, SHAMAH amarelo, DEUS PRESENTE branco). Ícones do PWA em `/icons`.
+- Fontes locais (OFL) em `/fonts`: Archivo Black nos títulos (lembra o SHAMAH) e Outfit no texto (lembra "Ministério de Louvor").
 
 ## Comandos
 - Rodar localmente: `python3 -m http.server 8080` na raiz e abrir http://localhost:8080
