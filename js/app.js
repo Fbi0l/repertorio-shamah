@@ -229,9 +229,9 @@ function vMusica(params, id) {
     elCifra.innerHTML = m.cifra.trim()
       ? cifra.renderizarCifra(cifra.transporTexto(m.cifra, semitons, bemol), modo)
       : `<div class="sem-cifra">
-          <p><strong>Esta música ainda não tem cifra.</strong><br>Busque a versão da banda, copie a cifra inteira e toque em “Colar cifra”.</p>
+          <p><strong>Esta música ainda não tem cifra.</strong><br>${(m.temas || []).includes('conferir versão') ? 'Confira se a versão do link é a que a banda toca, ' : 'Abra a cifra, '}copie o texto inteiro e toque em “Colar cifra”.</p>
           <div class="acoes acoes-centro">
-            <a class="btn" href="${esc(linkBusca(m))}" target="_blank" rel="noopener noreferrer">${ic('busca')} Buscar cifra</a>
+            <a class="btn" href="${esc(linkBusca(m))}" target="_blank" rel="noopener noreferrer">${ic('busca')} ${/[?&]q=/.test(linkBusca(m)) ? 'Buscar cifra' : 'Abrir cifra'}</a>
             <button class="btn btn-primario" data-acao="colar">${ic('ok')} Colar cifra</button>
           </div></div>`;
     elCifra.classList.toggle('modo-letra', modo === 'letra');
