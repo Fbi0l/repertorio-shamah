@@ -12,7 +12,7 @@ PWA para a banda do ministério de louvor: lista de músicas com cifra e letra, 
 
 ## Estrutura de pastas
 /index.html            casca única do app (SPA com rotas por hash)
-/sw.js                 service worker (cache do app; aumentar VERSAO a cada publicação)
+/sw.js                 service worker: rede primeiro (limite de 3 s), cache quando offline; aumentar VERSAO a cada publicação
 /manifest.webmanifest  dados do PWA
 /css/vidro.css         tema (variáveis) e componentes de vidro, abas, botões, diálogos
 /css/app.css           layout das telas, cifra, palco e impressão
@@ -48,7 +48,7 @@ Acordes numa linha e letra embaixo (como em sites de cifra). Música sem cifra m
 `vPalco` em `js/app.js`: texto sobe com `transform` passando pela linha-guia amarela (34% da altura). Toque no texto: mostra os controles se estiverem escondidos, senão pausa/continua; arrastar ajusta a posição. Contagem 3-2-1 ao começar do início, velocidade 1–20 salva por música (`vel:<id>`), A−/A+, Cifra/Letra, tom, Espelhar (para vidro de teleprompter), tela cheia, tela sempre acesa. No modo cifra as linhas não quebram: a fonte diminui sozinha até caber. Teclado/pedal: espaço pausa, ↑/↓ velocidade, ←/→ música, PageUp/PageDown, Home, Esc.
 
 ## Visual
-Identidade do Ministério Shamah: **só preto, branco e amarelo** (o dono pediu sem lilás). Variáveis em `css/vidro.css`: `--cor-fundo #0a0a0a`, `--cor-texto #fff`, `--cor-destaque` e `--cor-acorde #ffc700`. Selo Louvor amarelo, selo Missão branco. Vidro escuro (padrão `estilo-visual-fabio`), abas Liquid Glass com brilho amarelo; palco em superfície sólida preta.
+Identidade do Ministério Shamah: **só preto, branco e amarelo** (o dono pediu sem lilás). Variáveis em `css/vidro.css`: `--cor-fundo #0a0a0a`, `--cor-texto #fff`, `--cor-destaque` e `--cor-acorde #ffc700`. Lista de louvores sem selo repetido: só aparece o selo branco "Missão" quando for missão; filtro por local (chips gerados dos locais já usados; o campo Local sugere os existentes). Vidro escuro (padrão `estilo-visual-fabio`), abas Liquid Glass com brilho amarelo; palco em superfície sólida preta.
 - Logo: `img/logo-shamah.webp` (tela inicial) e `img/logo-shamah-p.webp` (cabeçalho), feitas a partir da arte enviada pelo dono (guitarra branca, SHAMAH amarelo, DEUS PRESENTE branco). Ícones do PWA em `/icons`.
 - Fontes locais (OFL) em `/fonts`: Archivo Black nos títulos (lembra o SHAMAH) e Outfit no texto (lembra "Ministério de Louvor").
 

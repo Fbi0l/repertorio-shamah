@@ -12,7 +12,7 @@ let limpezas = [];
 let aoMudarDados = null; // cada tela diz como se atualizar quando os dados mudam
 let instalador = null; // evento beforeinstallprompt
 const filtrosMusicas = { q: '', tom: '', tema: '' };
-let filtroLouvores = 'todos';
+let filtroLocal = ''; // '' = todos os locais
 
 const TIPOS = { louvor: 'Louvor', missao: 'Missão' };
 const porTitulo = (a, b) => a.titulo.localeCompare(b.titulo, 'pt-BR', { sensitivity: 'base' });
@@ -361,7 +361,7 @@ function escolherLouvor(m, semitons) {
       lista.length
         ? lista
             .map((l) => `<li><button class="item" data-id="${l.id}"><span class="item-txt"><span class="item-tit">${esc(l.nome)}</span>
-              <span class="item-sub">${TIPOS[l.tipo]}${l.data ? ' · ' + formatarData(l.data) : ''}</span></span>${ic('mais')}</button></li>`)
+              <span class="item-sub">${[l.tipo === 'missao' && 'Missão', l.data && formatarData(l.data), l.local].filter(Boolean).map(esc).join(' · ')}</span></span>${ic('mais')}</button></li>`)
             .join('')
         : '<li class="vazio">Nenhum louvor ou missão por vir.</li>'
     }</ul>
@@ -507,26 +507,34 @@ function vEditorMusica(params, id) {
 }
 
 // ---------- Louvores e Missões ----------
+// Selo só para "Missão" (a exceção); o filtro é por local.
+const seloMissao = (l) => (l.tipo === 'missao' ? '<span class="selo selo-missao">Missão</span>' : '');
+const locaisUsados = () => [...new Set(api.louvores().map((l) => (l.local || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+
 function vLouvores() {
   main.innerHTML = `<section class="pagina">
     <div class="cab-pagina">
       <div><p class="sobretitulo">${esc(NOME_MINISTERIO)}</p><h1>Louvores e Missões</h1></div>
       <a class="btn btn-primario" href="#/l/novo">${ic('mais')} Novo</a>
     </div>
-    <div class="segmentado vidro filtro-tipo" role="group" aria-label="Filtrar por tipo">
-      <button data-tipo="todos">Todos</button><button data-tipo="louvor">Louvor</button><button data-tipo="missao">Missão</button>
-    </div>
+    <div class="filtro-local" id="filtro-local" role="group" aria-label="Filtrar por local"></div>
     <div id="grupos"></div>
   </section>`;
 
   function atualizar() {
-    main.querySelectorAll('[data-tipo]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.tipo === filtroLouvores));
-    const todos = api.louvores().filter((l) => filtroLouvores === 'todos' || l.tipo === filtroLouvores);
+    const locais = locaisUsados();
+    if (filtroLocal && !locais.includes(filtroLocal)) filtroLocal = '';
+    main.querySelector('#filtro-local').innerHTML = locais.length
+      ? [['', 'Todos os locais'], ...locais.map((x) => [x, x])]
+          .map(([v, r]) => `<button class="chip-filtro" data-local="${esc(v)}" aria-pressed="${v === filtroLocal}">${esc(r)}</button>`)
+          .join('')
+      : '';
+    const todos = api.louvores().filter((l) => !filtroLocal || (l.local || '').trim() === filtroLocal);
     const porNome = (a, b) => a.nome.localeCompare(b.nome, 'pt-BR', { numeric: true, sensitivity: 'base' });
     const proximos = todos.filter((l) => !l.data || l.data >= hoje()).sort((a, b) => (a.data || '9999').localeCompare(b.data || '9999') || porNome(a, b));
-    const anteriores = todos.filter((l) => l.data && l.data < hoje()).sort((a, b) => b.data.localeCompare(a.data));
+    const anteriores = todos.filter((l) => l.data && l.data < hoje()).sort((a, b) => b.data.localeCompare(a.data) || porNome(a, b));
     const cartao = (l) => `<li><a class="item" href="#/l/${l.id}">
-      <span class="selo selo-${l.tipo}">${TIPOS[l.tipo]}</span>
+      ${seloMissao(l)}
       <span class="item-txt"><span class="item-tit">${esc(l.nome)}</span>
       <span class="item-sub">${[l.data && formatarData(l.data), l.local, `${l.itens.length} música${l.itens.length === 1 ? '' : 's'}`].filter(Boolean).map(esc).join(' · ')}</span></span>
       ${ic('seta')}</a></li>`;
@@ -536,10 +544,10 @@ function vLouvores() {
       `<div class="painel vidro vazio"><p>Nenhum louvor ou missão ainda. Crie um para montar a sequência de músicas.</p></div>`;
   }
 
-  main.querySelector('.filtro-tipo').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-tipo]');
+  main.querySelector('#filtro-local').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-local]');
     if (!b) return;
-    filtroLouvores = b.dataset.tipo;
+    filtroLocal = b.dataset.local;
     atualizar();
   });
   aoMudarDados = atualizar;
@@ -572,7 +580,7 @@ function vLouvor(params, id) {
   main.innerHTML = `<section class="pagina">
     <a class="voltar" href="#/l">${ic('voltar')} Louvores e Missões</a>
     <header class="cab-musica">
-      <span class="selo selo-${l.tipo}">${TIPOS[l.tipo]}</span>
+      ${seloMissao(l)}
       <h1>${esc(l.nome)}</h1>
       <p class="item-sub">${[l.data && formatarData(l.data), l.local].filter(Boolean).map(esc).join(' · ')}</p>
       ${l.observacoes ? `<p class="obs">${esc(l.observacoes)}</p>` : ''}
@@ -700,7 +708,8 @@ function vEditorLouvor(params, id) {
       <div class="grade">
         <label class="campo largo">Nome *<input name="nome" required maxlength="200" value="${esc(v.nome)}" placeholder="Ex.: Louvor de domingo, Missão no bairro" autocomplete="off"></label>
         <label class="campo">Data<input name="data" type="date" value="${esc(v.data || '')}"></label>
-        <label class="campo">Local<input name="local" maxlength="200" value="${esc(v.local || '')}" autocomplete="off"></label>
+        <label class="campo">Local<input name="local" maxlength="200" value="${esc(v.local || '')}" autocomplete="off" list="locais-usados" placeholder="Ex.: Matriz, Capela São José"></label>
+        <datalist id="locais-usados">${locaisUsados().map((x) => `<option value="${esc(x)}">`).join('')}</datalist>
         <label class="campo largo">Observações<textarea name="observacoes" rows="3" maxlength="5000">${esc(v.observacoes || '')}</textarea></label>
       </div>
       <p class="erro-form" id="erro" role="alert"></p>

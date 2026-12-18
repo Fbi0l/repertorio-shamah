@@ -1,6 +1,6 @@
 // Service worker: guarda o app no aparelho para abrir sem internet.
 // Ao publicar mudanças nos arquivos, aumente a VERSAO para os aparelhos baixarem a nova.
-const VERSAO = 'repertorio-v6';
+const VERSAO = 'repertorio-v7';
 const ARQUIVOS = [
   './',
   './index.html',
@@ -55,19 +55,16 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  // Responde do cache na hora e atualiza em segundo plano.
-  e.respondWith(
-    caches.match(req).then((guardado) => {
-      const rede = fetch(req)
-        .then((r) => {
-          if (r.ok) {
-            const copia = r.clone();
-            caches.open(VERSAO).then((c) => c.put(req, copia));
-          }
-          return r;
-        })
-        .catch(() => guardado);
-      return guardado || rede;
-    })
-  );
+  // Com internet, busca a versão nova (para atualizações chegarem na hora).
+  // Sem internet, ou se a rede demorar mais de 3 s (internet fraca), usa a guardada.
+  const daRede = fetch(req, { cache: 'no-cache' }).then((r) => {
+    if (r.ok) {
+      const copia = r.clone();
+      caches.open(VERSAO).then((c) => c.put(req, copia));
+    }
+    return r;
+  });
+  const doCache = () => caches.match(req).then((c) => c || daRede);
+  const limite = new Promise((ok) => setTimeout(ok, 3000)).then(doCache);
+  e.respondWith(Promise.race([daRede.catch(doCache), limite]));
 });
