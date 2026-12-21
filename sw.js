@@ -14,6 +14,7 @@ const ARQUIVOS = [
   './js/api.js',
   './js/cifra.js',
   './js/config.js',
+  './js/favorito.js',
   './js/menus.js',
   './js/scanner.js',
   './js/util.js',

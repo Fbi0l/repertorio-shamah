@@ -2,6 +2,7 @@ import * as api from './api.js';
 import * as cifra from './cifra.js';
 import { NOME_MINISTERIO } from './config.js';
 import { atualizarAbas } from './menus.js';
+import { codigoFavorito } from './favorito.js';
 import { lerPrint, juntarPrints, acharMusica, tirarCabecalho } from './scanner.js';
 import { esc, semAcento, aviso, confirmar, abrirDialogo, baixarArquivo, nomeArquivo, formatarData, formatarDataHora, pref } from './util.js';
 
@@ -31,6 +32,7 @@ const ROTAS = [
   [/^\/l\/([\w-]+)$/, vLouvor],
   [/^\/palco\/m\/([\w-]+)$/, (p, id) => vPalco(p, { musicaId: id })],
   [/^\/palco\/l\/([\w-]+)$/, (p, id) => vPalco(p, { louvorId: id })],
+  [/^\/receber$/, vReceber],
   [/^\/ajustes$/, vAjustes],
 ];
 
@@ -390,8 +392,9 @@ const htmlEscolhaMusica = () => `<label class="campo">Guardar em qual música?<s
 
 // Janela para trazer uma cifra: do que está copiado (pode ser a página inteira) ou, com dePrint, do scanner.
 // Sem id, a pessoa escolhe a música; o app sugere pelo nome que veio junto.
-async function colarCifra(id, dePrint = false) {
-  const copiado = dePrint ? { texto: '', html: '' } : await lerCopiado();
+// `recebido` é o que o favorito "Cifra" mandou.
+async function colarCifra(id, dePrint = false, recebido = null) {
+  const copiado = recebido ? recebido : dePrint ? { texto: '', html: '' } : await lerCopiado();
   const m = id && api.musica(id);
   const d = abrirDialogo(`<h2>${dePrint ? 'Ler print' : 'Colar cifra'}${m ? ' · ' + esc(m.titulo) : ''}</h2>
     ${dePrint ? htmlScanner() : '<p class="item-sub">Pode copiar a página inteira da cifra: o app fica só com os acordes e a letra.</p>'}
@@ -408,6 +411,7 @@ async function colarCifra(id, dePrint = false) {
   const tituloNova = d.querySelector('#titulo-nova');
   let escolheu = false; // depois que a pessoa escolhe, o app não troca mais
   let original = '';
+  let artistaNova = '';
 
   const mostrarNova = () => (d.querySelector('#campo-nova').hidden = escolha.value !== 'nova');
   function sugerir(linhas, titulo = '') {
@@ -422,14 +426,15 @@ async function colarCifra(id, dePrint = false) {
     const detectado = tom || primeiroAcorde(c);
     d.querySelector('#tom-colar').textContent = detectado ? `Tom da cifra: ${detectado}` : '';
   };
-  function receber({ texto, html }) {
-    const r = cifra.extrairDaPagina(texto, html);
+  function receber({ texto, html = '', titulo = '', artista = '', exata = false }) {
+    const r = exata ? { cifra: texto, cabecalho: [], removidas: 0 } : cifra.extrairDaPagina(texto, html);
     original = texto;
     txt.value = r.cifra;
     txt.scrollTop = 0;
     limpeza.hidden = !r.removidas;
     limpeza.querySelector('span').textContent = `Tirei ${r.removidas} linhas da página que não eram da cifra. Confira o começo e o fim.`;
-    sugerir(r.cabecalho, r.titulo);
+    sugerir([...r.cabecalho, artista], titulo || r.titulo);
+    artistaNova = artista;
     mostrarTom();
   }
 
@@ -464,7 +469,7 @@ async function colarCifra(id, dePrint = false) {
     const erro = d.querySelector('#erro-colar');
     erro.textContent = '';
     const nova = escolha?.value === 'nova';
-    const musica = nova ? { titulo: tituloNova.value.trim() } : api.musica(id || escolha.value);
+    const musica = nova ? { titulo: tituloNova.value.trim(), artista: artistaNova || null } : api.musica(id || escolha.value);
     const { cifra: texto, tom } = cifra.prepararColagem(dePrint && musica ? tirarCabecalho(txt.value, musica) : txt.value);
     if (!texto) {
       erro.textContent = dePrint ? 'Escolha um print antes de salvar.' : 'Cole a cifra no campo antes de salvar.';
@@ -504,6 +509,16 @@ async function colarCifra(id, dePrint = false) {
       botaoCarregando(botao, false);
     }
   });
+}
+
+// Chegada do favorito "Cifra": abre a lista e a janela com a cifra pronta para conferir.
+async function vReceber(params) {
+  const recebido = { ...Object.fromEntries(params), exata: params.get('exata') === '1' };
+  history.replaceState(null, '', '#/'); // atualizar a página não abre a janela de novo
+  vMusicas();
+  await api.sincronizar().catch(() => {}); // a lista precisa estar completa para sugerir a música
+  if (recebido.texto?.trim()) colarCifra(null, false, recebido);
+  else aviso('Não achei cifra naquela página.', { erro: true });
 }
 
 function escolherLouvor(m, semitons) {
@@ -1280,6 +1295,23 @@ function vAjustes() {
     </div>
 
     <div class="painel vidro bloco">
+      <h2>Pegar cifra com um toque</h2>
+      <p>Um favorito que lê a página da cifra aberta e traz só os acordes e a letra para cá. Configure uma vez em cada aparelho.</p>
+      <div class="acoes acoes-esq"><button class="btn btn-primario" id="copiar-favorito">${ic('ok')} Copiar código do favorito</button></div>
+      <details class="ajuda"${ehIOS ? '' : ' open'}><summary>Android (Chrome)</summary><ol>
+        <li>Toque em “Copiar código do favorito”.</li>
+        <li>No menu <strong>⋮</strong>, toque na <strong>estrela</strong> para salvar esta página nos favoritos e depois em <strong>Editar</strong>.</li>
+        <li>Troque o nome por <strong>Cifra</strong>, apague o endereço (URL), cole o código e volte.</li>
+        <li>Para usar: com a cifra aberta, toque na barra de endereço, digite <strong>Cifra</strong> e toque no favorito que aparece com a estrela.</li></ol></details>
+      <details class="ajuda"${ehIOS ? ' open' : ''}><summary>iPhone (Safari)</summary><ol>
+        <li>Toque em “Copiar código do favorito”.</li>
+        <li>Toque em <strong>Compartilhar</strong> e em <strong>Adicionar aos Favoritos</strong>, com o nome <strong>Cifra</strong>.</li>
+        <li>Abra os Favoritos, toque em <strong>Editar</strong>, abra o “Cifra”, apague o endereço e cole o código.</li>
+        <li>Para usar: com a cifra aberta, abra os Favoritos e toque em <strong>Cifra</strong>.</li></ol></details>
+      <details class="ajuda"><summary>Computador</summary><p>Arraste este botão para a barra de favoritos: <a class="btn btn-mini" id="arrastar-favorito">Cifra</a></p></details>
+    </div>
+
+    <div class="painel vidro bloco">
       <h2>Instalar no celular</h2>
       ${
         instalado
@@ -1316,6 +1348,20 @@ function vAjustes() {
   </section>`;
 
   main.querySelector('#sinc')?.addEventListener('click', (e) => sincronizarAgora(true, e.currentTarget));
+  const favorito = main.querySelector('#arrastar-favorito');
+  favorito.href = codigoFavorito();
+  favorito.addEventListener('click', (e) => {
+    e.preventDefault();
+    aviso('Arraste para a barra de favoritos e use com a página da cifra aberta.');
+  });
+  main.querySelector('#copiar-favorito').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(codigoFavorito());
+      aviso('Código copiado. Agora siga os passos abaixo.');
+    } catch {
+      aviso('O navegador não deixou copiar. Tente pelo Chrome ou Safari.', { erro: true });
+    }
+  });
   main.querySelector('#instalar')?.addEventListener('click', async () => {
     instalador.prompt();
     await instalador.userChoice;

@@ -189,6 +189,7 @@ textarea[name='cifra'] { font-family: var(--fonte-mono); font-size: 0.92rem; whi
 .tipo-escolha label:has(input:checked) { border-color: var(--cor-destaque); background: rgb(255 255 255 / 0.18); }
 .tipo-escolha input { accent-color: var(--cor-destaque); width: 18px; height: 18px; }
 .ajuda { color: var(--cor-texto-suave); font-size: 0.92rem; }
+.ajuda ol { margin: 6px 0 12px; padding-left: 1.3em; display: grid; gap: 6px; }
 .ajuda summary { cursor: pointer; font-weight: 700; color: var(--cor-texto); min-height: 32px; }
 .erro-form { margin: 0; color: var(--cor-perigo); font-weight: 600; min-height: 1em; }
 .erro-form:empty { display: none; }
