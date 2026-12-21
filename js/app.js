@@ -479,7 +479,7 @@ async function colarCifra(id, dePrint = false, recebido = null) {
     const erro = d.querySelector('#erro-colar');
     erro.textContent = '';
     const nova = escolha?.value === 'nova';
-    const musica = nova ? { titulo: tituloNova.value.trim(), artista: artistaNova || null } : api.musica(id || escolha.value);
+    const musica = nova ? { titulo: tituloNova.value.trim(), artista: artistaNova || null, temas: [], excluida: false } : api.musica(id || escolha.value);
     const { cifra: texto, tom } = cifra.prepararColagem(dePrint && musica ? tirarCabecalho(txt.value, musica) : txt.value);
     if (!texto) {
       erro.textContent = dePrint ? 'Escolha um print antes de salvar.' : 'Cole a cifra no campo antes de salvar.';
@@ -542,8 +542,11 @@ function escolherLouvor(m, semitons) {
     <ul class="lista lista-dialogo">${
       lista.length
         ? lista
-            .map((l) => `<li><button class="item" data-id="${l.id}"><span class="item-txt"><span class="item-tit">${esc(l.nome)}</span>
-              <span class="item-sub">${[l.tipo === 'missao' && 'Missão', l.data && formatarData(l.data), l.local].filter(Boolean).map(esc).join(' · ')}</span></span>${ic('mais')}</button></li>`)
+            .map((l) => {
+              const tem = l.itens.some((it) => it.musica_id === m.id);
+              return `<li><button class="item" data-id="${l.id}" ${tem ? 'disabled' : ''}><span class="item-txt"><span class="item-tit">${esc(l.nome)}</span>
+              <span class="item-sub">${[tem && 'Já está neste', l.tipo === 'missao' && 'Missão', l.data && formatarData(l.data), l.local].filter(Boolean).map(esc).join(' · ')}</span></span>${ic(tem ? 'ok' : 'mais')}</button></li>`;
+            })
             .join('')
         : '<li class="vazio">Nenhum louvor ou missão por vir.</li>'
     }</ul>
@@ -990,7 +993,10 @@ function vListaColada(params) {
   let itens = [];
   let tempo;
 
-  const opcaoMusica = (m, sel) => `<option value="${esc(m.id)}" ${m.id === sel ? 'selected' : ''}>${esc(m.titulo)}${m.artista ? ' · ' + esc(m.artista) : ''}</option>`;
+  const opcaoMusica = (m, sel, usadas) => {
+    const ocupada = m.id !== sel && usadas.has(m.id);
+    return `<option value="${esc(m.id)}" ${m.id === sel ? 'selected' : ''} ${ocupada ? 'disabled' : ''}>${esc(m.titulo)}${m.artista ? ' · ' + esc(m.artista) : ''}${ocupada ? ' (já está)' : ''}</option>`;
+  };
 
   // Tom pedido na lista, na mesma família (maior/menor) da música; vazio = tom original.
   function tomDoItem(it) {
@@ -1002,7 +1008,7 @@ function vListaColada(params) {
 
   function selos(it) {
     if (it.escolha === 'nova') return '<span class="pill-sem">nova</span>';
-    if (!it.escolha) return `<span class="pill-sem">${it.repetida ? 'repetida' : it.certeza === 'nao' ? 'não achei' : 'fora'}</span>`;
+    if (!it.escolha) return `<span class="pill-sem">${it.repetida ? (jaNoLouvor.has(it.musicaId) ? 'já está no louvor' : 'repetida') : it.certeza === 'nao' ? 'não achei' : 'fora'}</span>`;
     return it.certeza === 'duvida' && !it.mexeu ? '<span class="selo">confira</span>' : '';
   }
 
@@ -1014,9 +1020,13 @@ function vListaColada(params) {
       vezes.set(it.linha, (vezes.get(it.linha) || 0) + 1);
       const chave = `${vezes.get(it.linha)}:${it.linha}`;
       const salva = escolhas.get(chave);
-      const repetida = !!it.musicaId && usadas.has(it.musicaId);
-      if (it.musicaId) usadas.add(it.musicaId);
-      return { ...it, chave, repetida, escolha: repetida ? '' : it.musicaId, ...salva };
+      const item = { ...it, chave, escolha: it.musicaId, ...salva };
+      // A mesma música nunca entra duas vezes no louvor: vale a primeira linha.
+      const marca = item.escolha === 'nova' ? 'nova:' + semAcento(it.nome) : item.escolha;
+      item.repetida = !!marca && usadas.has(marca);
+      if (item.repetida) item.escolha = '';
+      else if (marca) usadas.add(marca);
+      return item;
     });
     conferir.hidden = !itens.length;
     conferir.querySelector('ol').innerHTML = itens
@@ -1028,8 +1038,8 @@ function vListaColada(params) {
             <select data-campo="escolha" data-i="${i}" aria-label="Música para “${esc(it.linha)}”">
               <option value="">Deixar de fora</option>
               <option value="nova" ${it.escolha === 'nova' ? 'selected' : ''}>+ Cadastrar “${esc(it.nome)}” como nova</option>
-              ${parecidas.length ? `<optgroup label="Parecidas">${parecidas.map((x) => opcaoMusica(x, it.escolha)).join('')}</optgroup>` : ''}
-              <optgroup label="Todas">${musicas.filter((x) => !it.parecidas.includes(x.id)).map((x) => opcaoMusica(x, it.escolha)).join('')}</optgroup>
+              ${parecidas.length ? `<optgroup label="Parecidas">${parecidas.map((x) => opcaoMusica(x, it.escolha, usadas)).join('')}</optgroup>` : ''}
+              <optgroup label="Todas">${musicas.filter((x) => !it.parecidas.includes(x.id)).map((x) => opcaoMusica(x, it.escolha, usadas)).join('')}</optgroup>
             </select></span>
           ${m?.tom ? `<label class="tom-item"><span class="sr">Tom de “${esc(it.linha)}”</span>
             <select data-campo="tom" data-i="${i}">${opcoesTom(tomDoItem(it), { base: m.tom, vazio: `Original (${m.tom})` })}</select></label>` : ''}</li>`;
@@ -1082,12 +1092,14 @@ function vListaColada(params) {
     try {
       for (const it of entram) {
         if (it.escolha !== 'nova') continue;
-        const nova = await api.salvarMusica({ titulo: it.nome, tom: it.tom || null });
+        const nova = await api.salvarMusica({ titulo: it.nome, tom: it.tom || null, temas: [], cifra: '', excluida: false });
         it.escolha = nova.id;
         escolhas.set(it.chave, { mexeu: true, escolha: nova.id, tom: '' }); // se algo falhar adiante, não cadastra de novo
       }
       const novos = entram.map((it) => ({ musica_id: it.escolha, tom: tomDoItem(it) }));
-      const salvo = await api.salvarLouvor(destino ? { ...api.louvor(destino.id), itens: [...api.louvor(destino.id).itens, ...novos] } : { ...lerCamposLouvor(form), itens: novos });
+      const atual = destino && api.louvor(destino.id);
+      const jaTem = new Set((atual?.itens || []).map((it) => it.musica_id)); // alguém da banda pode ter adicionado agora
+      const salvo = await api.salvarLouvor(atual ? { ...atual, itens: [...atual.itens, ...novos.filter((it) => !jaTem.has(it.musica_id))] } : { ...lerCamposLouvor(form), itens: novos });
       aviso(destino ? 'Músicas adicionadas.' : 'Criado com as músicas da lista.');
       location.hash = `#/l/${salvo.id}`;
     } catch (err) {
@@ -1532,7 +1544,7 @@ function vAjustes() {
     </div>
   </section>`;
 
-  main.querySelector('#sinc')?.addEventListener('click', (e) => sincronizarAgora(true, e.currentTarget));
+  main.querySelector('#sinc')?.addEventListener('click', (e) => atualizarTudo(e.currentTarget));
   const favorito = main.querySelector('#arrastar-favorito');
   favorito.href = codigoFavorito();
   favorito.addEventListener('click', (e) => {
@@ -1591,22 +1603,54 @@ function mostrarStatus() {
 }
 
 let ultimaSinc = 0;
-async function sincronizarAgora(avisar = false, botao = null) {
-  if (api.modoLocal) return;
-  if (botao) botaoCarregando(botao, true);
+async function sincronizarAgora(avisar = false) {
+  if (api.modoLocal) return true;
   statusEl.textContent = 'Atualizando…';
   statusEl.hidden = false;
   try {
     await api.sincronizar();
     ultimaSinc = Date.now();
-    if (avisar) aviso('Repertório atualizado.');
+    return true;
   } catch (err) {
     if (avisar || !api.obter().sincronizadoEm) aviso(err.message, { erro: true });
+    return false;
   } finally {
-    if (botao) botaoCarregando(botao, false);
     mostrarStatus();
   }
 }
+
+// Há versão nova do app pronta para usar? (o service worker baixa os arquivos em segundo plano)
+let versaoNova = false;
+async function procurarVersaoNova() {
+  const registro = await navigator.serviceWorker?.getRegistration();
+  if (!registro || !navigator.serviceWorker.controller || versaoNova) return versaoNova;
+  await registro.update().catch(() => {}); // sem internet: quem avisa é a sincronização
+  const novo = registro.installing || registro.waiting;
+  if (novo) {
+    await new Promise((ok) => {
+      const ver = () => ['activated', 'redundant'].includes(novo.state) && ok();
+      novo.addEventListener('statechange', ver);
+      ver();
+      setTimeout(ok, 15_000);
+    });
+    versaoNova ||= novo.state === 'activated';
+  }
+  return versaoNova;
+}
+
+// Botão de atualizar (topo e Ajustes): traz os dados da banda e a versão mais nova do app.
+async function atualizarTudo(botao) {
+  botaoCarregando(botao, true);
+  const [dadosOk, nova] = await Promise.all([sincronizarAgora(true), procurarVersaoNova()]);
+  botaoCarregando(botao, false);
+  if (nova && !/\/(novo|editar|lista)\b/.test(location.hash)) {
+    sessionStorage.setItem('app-atualizado', '1');
+    location.reload();
+  } else if (nova) aviso('Há uma versão nova do app. Salve o que está fazendo e toque em atualizar de novo.');
+  else if (dadosOk) aviso('Tudo atualizado.');
+}
+
+document.getElementById('atualizar').addEventListener('click', (e) => atualizarTudo(e.currentTarget));
 
 window.addEventListener('online', () => {
   mostrarStatus();
@@ -1630,13 +1674,18 @@ mostrarStatus();
 const chegada = location.hash.slice(1); // rotear() pode trocar o endereço (ex.: #/receber)
 rotear();
 tutorialNaPrimeiraVez(chegada);
+if (sessionStorage.getItem('app-atualizado')) {
+  sessionStorage.removeItem('app-atualizado');
+  aviso('App atualizado para a versão mais nova.');
+}
 sincronizarAgora();
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js').catch((e) => console.warn('Service worker não registrado', e));
   let jaTinha = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (jaTinha) aviso('Nova versão do app disponível.', { acao: { rotulo: 'Recarregar', fn: () => location.reload() } });
+    if (jaTinha) versaoNova = true;
+    if (jaTinha && !document.getElementById('atualizar').disabled) aviso('Nova versão do app disponível.', { acao: { rotulo: 'Recarregar', fn: () => location.reload() } });
     jaTinha = true;
   });
 }

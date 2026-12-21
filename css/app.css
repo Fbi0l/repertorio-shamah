@@ -25,9 +25,10 @@
 .status { font-size: 0.8rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: rgb(255 199 0 / 0.16); color: var(--cor-acorde); border: 1px solid rgb(255 199 0 / 0.35); }
 
 @media (max-width: 440px) { .marca span { display: none; } }
-#abrir-tutorial { margin-left: auto; font-weight: 700; font-size: 1.1rem; }
-.status:not([hidden]) { margin-left: auto; }
-.status:not([hidden]) + #abrir-tutorial { margin-left: 10px; }
+#abrir-tutorial { font-weight: 700; font-size: 1.1rem; }
+.marca { margin-right: auto; }
+.topo { gap: 8px; }
+@media (max-width: 380px) { .topo { padding-inline: 10px; } .marca img { height: 30px; } }
 #trazer-cifra { scroll-margin-top: 80px; }
 
 /* Tutorial */

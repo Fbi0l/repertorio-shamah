@@ -7,7 +7,7 @@ const PASSOS = [
   ['lista', 'Monte louvores e missões', '<p>Na aba <strong>Louvores</strong> fica a sequência de músicas de cada dia, com o tom escolhido para cada uma.</p><p>Já tem a lista pronta no WhatsApp? Toque em <strong>Criar de uma lista</strong>, cole e o app reconhece as músicas pelo nome.</p><p>Com uma música aberta, <strong>Pôr num louvor</strong> leva a música com o tom que está na tela.</p>'],
   ['palco', 'Toque com o modo Palco', '<p>O botão <strong>Palco</strong> deixa a tela preta e a cifra sobe sozinha, na velocidade que você escolher.</p><p>Toque na tela para mostrar os controles, pausar ou continuar.</p>'],
   ['scanner', 'Traga uma cifra', '<p>Falta a cifra de uma música? Você pode:</p><ul><li>usar o favorito <strong>Cifra</strong>, que lê a página aberta no navegador;</li><li>copiar a página e tocar em <strong>Colar cifra</strong>;</li><li>tocar em <strong>Ler print</strong>, se só tiver a imagem.</li></ul><p><a href="#/ajustes" data-passo-a-passo>Ver o passo a passo em Ajustes</a></p>'],
-  ['baixar', 'Use sem internet', '<p>Depois de aberto uma vez com internet, o repertório funciona mesmo offline. Só para salvar mudanças é preciso estar conectado.</p><p>Em <strong>Ajustes</strong> você vê como instalar no celular. Para rever este tutorial, toque no <strong>?</strong> no topo.</p>'],
+  ['baixar', 'Use sem internet', '<p>Depois de aberto uma vez com internet, o repertório funciona mesmo offline. Só para salvar mudanças é preciso estar conectado.</p><p>Em <strong>Ajustes</strong> você vê como instalar no celular. No topo, as <strong>setas</strong> buscam as novidades da banda e do app, e o <strong>?</strong> abre este tutorial.</p>'],
 ];
 
 function abrirTutorial() {

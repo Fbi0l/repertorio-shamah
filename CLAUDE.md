@@ -52,6 +52,12 @@ Acordes numa linha e letra embaixo (como em sites de cifra). Música sem cifra m
 ## Ler print (scanner)
 Botão "Ler print" na lista de músicas (`acharMusica()` sugere a música pelo título lido no print; a pessoa pode trocar, e o app pede confirmação antes de substituir uma cifra existente), na música sem cifra e no editor (também aceita colar a imagem no campo do editor). `lerPrint()` em `js/scanner.js` roda no aparelho, a imagem não é enviada nem guardada: deixa a imagem em preto no branco, lê tudo, relê cada acorde isolado só com letras de acorde e alinha pela posição na imagem. Onde as duas leituras discordam, o acorde aparece em "Olhe com atenção". `juntarPrints()` acrescenta o print seguinte sem repetir linhas em comum. Nada é salvo sem a pessoa conferir. Os arquivos de `/vendor/leitor` ficam no cache `leitor-v1` do `sw.js`, separado da `VERSAO`.
 
+## Louvor sem repetição
+A mesma música não entra duas vezes no mesmo louvor: bloqueado em `adicionarMusicas()`, `escolherLouvor()` e `vListaColada()`. Todo novo jeito de adicionar deve conferir `itens` antes.
+
+## Atualizar
+Botão de setas no topo (e em Ajustes): `atualizarTudo()` sincroniza os dados e procura versão nova do app (`registro.update()`); se houver, recarrega, menos em telas de edição, onde só avisa para não perder o que foi digitado.
+
 ## Palco (teleprompter)
 `vPalco` em `js/app.js`: texto sobe com `transform` passando pela linha-guia amarela (34% da altura). Toque no texto: mostra os controles se estiverem escondidos, senão pausa/continua; arrastar ajusta a posição. Contagem 3-2-1 ao começar do início, velocidade 1–20 salva por música (`vel:<id>`), A−/A+, Cifra/Letra, tom, Espelhar (para vidro de teleprompter), tela cheia, tela sempre acesa. No modo cifra as linhas não quebram: a fonte diminui sozinha até caber. Teclado/pedal: espaço pausa, ↑/↓ velocidade, ←/→ música, PageUp/PageDown, Home, Esc.
 
