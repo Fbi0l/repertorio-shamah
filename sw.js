@@ -1,6 +1,9 @@
 // Service worker: guarda o app no aparelho para abrir sem internet.
 // Ao publicar mudanças nos arquivos, aumente a VERSAO para os aparelhos baixarem a nova.
-const VERSAO = 'repertorio-v7';
+const VERSAO = 'repertorio-v8';
+// Leitor de prints (cerca de 5 MB): baixado só no primeiro uso e mantido entre versões do app.
+// Só mudar o número se os arquivos de /vendor/leitor mudarem.
+const LEITOR = 'leitor-v1';
 const ARQUIVOS = [
   './',
   './index.html',
@@ -12,6 +15,7 @@ const ARQUIVOS = [
   './js/cifra.js',
   './js/config.js',
   './js/menus.js',
+  './js/scanner.js',
   './js/util.js',
   './icons/favicon-64.png',
   './img/logo-shamah.webp',
@@ -31,7 +35,7 @@ self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches
       .keys()
-      .then((chaves) => Promise.all(chaves.filter((k) => k !== VERSAO).map((k) => caches.delete(k))))
+      .then((chaves) => Promise.all(chaves.filter((k) => k !== VERSAO && k !== LEITOR).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -51,6 +55,19 @@ self.addEventListener('fetch', (e) => {
           return r;
         })
         .catch(() => caches.match('./index.html'))
+    );
+    return;
+  }
+
+  if (url.pathname.includes('/vendor/leitor/')) {
+    e.respondWith(
+      caches.open(LEITOR).then(async (c) => {
+        const guardado = await c.match(req);
+        if (guardado) return guardado;
+        const r = await fetch(req);
+        if (r.ok) await c.put(req, r.clone());
+        return r;
+      })
     );
     return;
   }

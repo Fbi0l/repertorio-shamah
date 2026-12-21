@@ -2,6 +2,7 @@ import * as api from './api.js';
 import * as cifra from './cifra.js';
 import { NOME_MINISTERIO } from './config.js';
 import { atualizarAbas } from './menus.js';
+import { lerPrint, juntarPrints, acharMusica, tirarCabecalho } from './scanner.js';
 import { esc, semAcento, aviso, confirmar, abrirDialogo, baixarArquivo, nomeArquivo, formatarData, formatarDataHora, pref } from './util.js';
 
 const main = document.getElementById('conteudo');
@@ -108,7 +109,8 @@ function vMusicas() {
     <img class="hero-logo" src="img/logo-shamah.webp" alt="Ministério de Louvor Shamah — Deus presente" width="1100" height="413">
     <div class="cab-pagina">
       <div><p class="sobretitulo">${esc(NOME_MINISTERIO)}</p><h1>Músicas</h1></div>
-      <a class="btn btn-primario" href="#/m/novo">${ic('mais')} Nova música</a>
+      <div class="acoes"><button class="btn" id="ler-print">${ic('scanner')} Ler print</button>
+        <a class="btn btn-primario" href="#/m/novo">${ic('mais')} Nova música</a></div>
     </div>
     <div class="painel vidro filtros">
       <label class="busca">${ic('busca')}<span class="sr">Buscar música</span>
@@ -122,6 +124,7 @@ function vMusicas() {
     <ul class="lista painel vidro" id="lista"></ul>
   </section>`;
 
+  main.querySelector('#ler-print').addEventListener('click', () => colarCifra(null, true));
   const q = main.querySelector('#q');
   const fTom = main.querySelector('#f-tom');
   const fTema = main.querySelector('#f-tema');
@@ -231,9 +234,10 @@ function vMusica(params, id) {
     elCifra.innerHTML = m.cifra.trim()
       ? cifra.renderizarCifra(cifra.transporTexto(m.cifra, semitons, bemol), modo)
       : `<div class="sem-cifra">
-          <p><strong>Esta música ainda não tem cifra.</strong><br>${(m.temas || []).includes('conferir versão') ? 'Confira se a versão do link é a que a banda toca, ' : 'Abra a cifra, '}copie o texto inteiro e toque em “Colar cifra”.</p>
+          <p><strong>Esta música ainda não tem cifra.</strong><br>${(m.temas || []).includes('conferir versão') ? 'Confira se a versão do link é a que a banda toca, ' : 'Abra a cifra, '}copie o texto inteiro e toque em “Colar cifra”. Se tiver só o print da tela, toque em “Ler print”.</p>
           <div class="acoes acoes-centro">
             <a class="btn" href="${esc(linkBusca(m))}" target="_blank" rel="noopener noreferrer">${ic('busca')} ${/[?&]q=/.test(linkBusca(m)) ? 'Buscar cifra' : 'Abrir cifra'}</a>
+            <button class="btn" data-acao="print">${ic('scanner')} Ler print</button>
             <button class="btn btn-primario" data-acao="colar">${ic('ok')} Colar cifra</button>
           </div></div>`;
     elCifra.classList.toggle('modo-letra', modo === 'letra');
@@ -248,6 +252,7 @@ function vMusica(params, id) {
 
   elCifra.addEventListener('click', (e) => {
     if (e.target.closest('[data-acao="colar"]')) colarCifra(m.id);
+    if (e.target.closest('[data-acao="print"]')) colarCifra(m.id, true);
   });
 
   main.querySelector('.barra').addEventListener('click', async (e) => {
@@ -288,20 +293,94 @@ function linkBusca(m) {
   return 'https://www.cifraclub.com.br/?q=' + encodeURIComponent([m.titulo, m.artista].filter(Boolean).join(' '));
 }
 
+// ---------- Ler print ----------
+const htmlScanner = () => `<div class="scanner">
+    <label class="btn">${ic('scanner')} Ler print<input class="sr" type="file" accept="image/*" multiple></label>
+    <p class="item-sub" role="status">Escolha um ou mais prints, na ordem da música. Corte a imagem para ficar só o nome da música e a cifra.</p>
+    <details hidden><summary>Ver o print para conferir</summary><div class="scanner-prints"></div></details>
+  </div>`;
+
+// Liga o bloco "Ler print" a um campo de texto: a cifra lida entra no fim do que já existe.
+// Também aceita colar a imagem direto no campo.
+function ligarScanner(raiz, campo) {
+  const bloco = raiz.querySelector('.scanner');
+  const entrada = bloco.querySelector('input');
+  const situacao = bloco.querySelector('[role=status]');
+  const conferir = bloco.querySelector('details');
+  let lendo = false;
+
+  async function ler(arquivos) {
+    if (lendo || !arquivos.length) return;
+    lendo = true;
+    entrada.disabled = true;
+    bloco.classList.add('lendo');
+    const duvidas = [];
+    let repetidas = 0;
+    let falhas = 0;
+    let lidos = 0;
+    for (const [i, arquivo] of arquivos.entries()) {
+      const qual = arquivos.length > 1 ? `print ${i + 1} de ${arquivos.length}` : 'o print';
+      situacao.textContent = `Lendo ${qual}…`;
+      try {
+        const r = await lerPrint(arquivo, (p) => {
+          situacao.textContent = p === null ? 'Preparando o leitor (na primeira vez baixa cerca de 5 MB)…' : `Lendo ${qual}… ${Math.round(p * 100)}%`;
+        });
+        if (!r.texto) {
+          falhas++;
+          continue;
+        }
+        const junto = juntarPrints(campo.value, r.texto);
+        campo.value = junto.texto;
+        repetidas += junto.repetidas;
+        duvidas.push(...r.duvidas);
+        lidos++;
+        const img = Object.assign(new Image(), { src: URL.createObjectURL(arquivo), alt: `Print ${i + 1}` });
+        img.onload = () => URL.revokeObjectURL(img.src);
+        conferir.querySelector('div').append(img);
+        conferir.hidden = false;
+      } catch (err) {
+        console.error('Leitura do print', err);
+        falhas++;
+      }
+    }
+    if (lidos) campo.dispatchEvent(new Event('input', { bubbles: true }));
+    situacao.textContent = [
+      lidos && 'Pronto. Confira os acordes e a letra antes de salvar.',
+      duvidas.length && `Olhe com atenção: ${[...new Set(duvidas)].join(', ')}.`,
+      repetidas && `Tirei ${repetidas} linhas que se repetiam entre um print e outro.`,
+      falhas && (navigator.onLine ? `Não consegui ler ${falhas === 1 ? 'um print' : falhas + ' prints'}. Tente uma imagem mais nítida, só com a cifra.` : 'Você está offline e o leitor ainda não foi baixado neste aparelho. Tente de novo com internet.'),
+    ].filter(Boolean).join(' ');
+    entrada.value = '';
+    entrada.disabled = false;
+    bloco.classList.remove('lendo');
+    lendo = false;
+  }
+
+  entrada.addEventListener('change', () => ler([...entrada.files]));
+  campo.addEventListener('paste', (e) => {
+    const imagens = [...(e.clipboardData?.files || [])].filter((f) => f.type.startsWith('image/'));
+    if (!imagens.length) return;
+    e.preventDefault();
+    ler(imagens);
+  });
+}
+
 // Abre uma janela com o que está copiado no celular (quando o navegador deixa ler)
 // para a pessoa conferir e salvar. Sem permissão, ela cola no campo com o dedo.
-async function colarCifra(id) {
+// Com dePrint, o texto vem do scanner; sem id, a pessoa escolhe a música (o app sugere pelo título lido).
+async function colarCifra(id, dePrint = false) {
   let copiado = '';
   try {
-    copiado = navigator.clipboard?.readText ? await navigator.clipboard.readText() : '';
+    copiado = !dePrint && navigator.clipboard?.readText ? await navigator.clipboard.readText() : '';
   } catch {
     /* navegador não deixou ler: a pessoa cola manualmente */
   }
-  const m = api.musica(id);
-  const d = abrirDialogo(`<h2>Colar cifra · ${esc(m.titulo)}</h2>
-    <p class="item-sub">${copiado ? 'Confira se é a cifra certa e toque em Salvar.' : 'Toque no campo, segure e escolha “Colar”.'}</p>
+  const m = id && api.musica(id);
+  const d = abrirDialogo(`<h2>${dePrint ? 'Ler print' : 'Colar cifra'}${m ? ' · ' + esc(m.titulo) : ''}</h2>
+    ${dePrint ? htmlScanner() : `<p class="item-sub">${copiado ? 'Confira se é a cifra certa e toque em Salvar.' : 'Toque no campo, segure e escolha “Colar”.'}</p>`}
     <label class="campo"><span class="sr">Cifra</span>
-      <textarea id="txt-colar" rows="12" maxlength="60000" spellcheck="false" placeholder="Cole aqui a cifra copiada">${esc(copiado)}</textarea></label>
+      <textarea id="txt-colar" rows="12" maxlength="60000" spellcheck="false" placeholder="${dePrint ? 'A cifra lida aparece aqui' : 'Cole aqui a cifra copiada'}">${esc(copiado)}</textarea></label>
+    ${m ? '' : `<label class="campo">Guardar em qual música?<select id="musica-colar"><option value="">Escolha a música</option>${api.musicas().sort(porTitulo).map((x) => `<option value="${esc(x.id)}">${esc(x.titulo)}${x.artista ? ' · ' + esc(x.artista) : ''}${x.cifra.trim() ? '' : ' (sem cifra)'}</option>`).join('')}</select></label>`}
     <p class="item-sub" id="tom-colar"></p>
     <p class="erro-form" id="erro-colar" role="alert"></p>
     <div class="acoes"><button class="btn" data-fechar>Cancelar</button><button class="btn btn-primario" id="salvar-colar">${ic('ok')} Salvar</button></div>`, 'dialogo-colar');
@@ -313,21 +392,37 @@ async function colarCifra(id) {
   };
   txt.addEventListener('input', mostrarTom);
   mostrarTom();
-  if (!copiado) txt.focus();
+  const escolha = d.querySelector('#musica-colar');
+  let escolheu = false; // depois que a pessoa escolhe, o app não troca mais
+  escolha?.addEventListener('change', () => (escolheu = true));
+  txt.addEventListener('input', () => {
+    if (!escolha || escolheu) return;
+    escolha.value = acharMusica(txt.value, api.musicas())?.id || '';
+  });
+  if (dePrint) ligarScanner(d, txt);
+  else if (!copiado) txt.focus();
 
   d.querySelector('#salvar-colar').addEventListener('click', async (e) => {
     const botao = e.currentTarget;
     const erro = d.querySelector('#erro-colar');
-    const { cifra: texto, tom } = cifra.prepararColagem(txt.value);
+    const alvo = id || escolha.value;
+    const musica = alvo && api.musica(alvo);
+    const { cifra: texto, tom } = cifra.prepararColagem(dePrint && musica ? tirarCabecalho(txt.value, musica) : txt.value);
     if (!texto) {
-      erro.textContent = 'Cole a cifra no campo antes de salvar.';
+      erro.textContent = dePrint ? 'Escolha um print antes de salvar.' : 'Cole a cifra no campo antes de salvar.';
       return txt.focus();
     }
     if (texto.length > 50000) {
       erro.textContent = 'Essa cifra é grande demais (máximo de 50 mil caracteres).';
       return;
     }
-    const atual = api.musica(id);
+    if (!musica) {
+      erro.textContent = 'Escolha em qual música guardar. Se ela ainda não existe, feche e use “Nova música”, que também lê print.';
+      return escolha.focus();
+    }
+    erro.textContent = '';
+    if (!id && musica.cifra.trim() && !(await confirmar(`“${musica.titulo}” já tem cifra. Trocar pela que veio do print?`, 'Trocar cifra'))) return;
+    const atual = api.musica(alvo);
     const tomAntigo = atual.tom || '';
     const tomCifra = tom || primeiroAcorde(texto);
     botaoCarregando(botao, true);
@@ -336,12 +431,13 @@ async function colarCifra(id) {
       // A cifra veio em outro tom: os louvores que usavam o tom antigo continuam nele.
       if (tomAntigo && tomCifra && tomCifra !== tomAntigo) {
         for (const l of api.louvores()) {
-          if (!l.itens.some((it) => it.musica_id === id && !it.tom)) continue;
-          await api.salvarLouvor({ ...l, itens: l.itens.map((it) => (it.musica_id === id && !it.tom ? { ...it, tom: tomAntigo } : it)) });
+          if (!l.itens.some((it) => it.musica_id === alvo && !it.tom)) continue;
+          await api.salvarLouvor({ ...l, itens: l.itens.map((it) => (it.musica_id === alvo && !it.tom ? { ...it, tom: tomAntigo } : it)) });
         }
         aviso(`Cifra salva no tom ${tomCifra}. Nos louvores ela continua em ${tomAntigo}.`);
       } else aviso('Cifra salva.');
       d.close();
+      if (!id) location.hash = `#/m/${alvo}`;
     } catch (err) {
       erro.textContent = err.message;
       botaoCarregando(botao, false);
@@ -403,6 +499,7 @@ function vEditorMusica(params, id) {
         <datalist id="temas-sugeridos">${todosTemas.map((t) => `<option value="${esc(t)}">`).join('')}</datalist>
         <label class="campo largo">Link de referência <small>(YouTube, Spotify…)</small><input name="link" type="url" maxlength="500" value="${esc(v.link || '')}" placeholder="https://"></label>
       </div>
+      ${htmlScanner()}
       <div class="editor-cifra">
         <label class="campo">Cifra e letra
           <textarea name="cifra" rows="18" maxlength="50000" spellcheck="false" placeholder="[Intro] G D Em C&#10;&#10;G            D&#10;Primeira linha da letra">${esc(v.cifra || '')}</textarea>
@@ -434,6 +531,7 @@ function vEditorMusica(params, id) {
     tempo = setTimeout(atualizarPrevia, 200);
   });
   atualizarPrevia();
+  ligarScanner(main, form.cifra);
 
   // Trocar o tom com cifra preenchida reescreve os acordes no tom novo.
   let tomAnterior = form.tom.value;

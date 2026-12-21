@@ -19,8 +19,10 @@ PWA para a banda do ministério de louvor: lista de músicas com cifra e letra, 
 /js/app.js             rotas e telas
 /js/api.js             dados: REST do Supabase + cópia offline em localStorage
 /js/cifra.js           reconhece, transpõe e renderiza cifras
+/js/scanner.js         lê print de cifra (OCR no aparelho) e monta acordes sobre a letra
 /js/menus.js           barra de abas com indicador deslizante
 /js/util.js            esc, avisos, diálogos, download, preferências
+/vendor/leitor/        Tesseract.js 7.0.0 + idioma português (Apache-2.0), carregado só ao usar "Ler print"
 /supabase/migrations/  SQL versionado (fonte da verdade do banco)
 /icons/                ícones do PWA (gerados da logo)
 /img/                  logo do ministério
@@ -43,6 +45,9 @@ Regras:
 
 ## Formato da cifra
 Acordes numa linha e letra embaixo (como em sites de cifra). Música sem cifra mostra "Buscar cifra" (link de busca do Cifra Club) e "Colar cifra" (lê a área de transferência quando o navegador deixa; senão a pessoa cola no campo). `prepararColagem()` em `js/cifra.js` tira a linha `tom: X` e usa como tom da música; se o tom mudar, os louvores que usavam o tom antigo recebem esse tom no item para não mudar o que a banda toca. Ajustes lista as músicas sem cifra. O app nunca busca cifras sozinho em outros sites (direito autoral). Seções: `[Refrão]` ou `Intro: G D`. Acorde no meio da letra: `[G]Texto`. Linhas de tablatura (`e|--`) são preservadas e escondidas no modo letra. **O Cifra Club coloca o caractere invisível U+200B antes dos acordes**: `normalizar()`/`classificar()` em `js/cifra.js` removem esses caracteres (sem isso o tom não transpõe). No editor, trocar o tom transpõe o texto da cifra.
+
+## Ler print (scanner)
+Botão "Ler print" na lista de músicas (`acharMusica()` sugere a música pelo título lido no print; a pessoa pode trocar, e o app pede confirmação antes de substituir uma cifra existente), na música sem cifra e no editor (também aceita colar a imagem no campo do editor). `lerPrint()` em `js/scanner.js` roda no aparelho, a imagem não é enviada nem guardada: deixa a imagem em preto no branco, lê tudo, relê cada acorde isolado só com letras de acorde e alinha pela posição na imagem. Onde as duas leituras discordam, o acorde aparece em "Olhe com atenção". `juntarPrints()` acrescenta o print seguinte sem repetir linhas em comum. Nada é salvo sem a pessoa conferir. Os arquivos de `/vendor/leitor` ficam no cache `leitor-v1` do `sw.js`, separado da `VERSAO`.
 
 ## Palco (teleprompter)
 `vPalco` em `js/app.js`: texto sobe com `transform` passando pela linha-guia amarela (34% da altura). Toque no texto: mostra os controles se estiverem escondidos, senão pausa/continua; arrastar ajusta a posição. Contagem 3-2-1 ao começar do início, velocidade 1–20 salva por música (`vel:<id>`), A−/A+, Cifra/Letra, tom, Espelhar (para vidro de teleprompter), tela cheia, tela sempre acesa. No modo cifra as linhas não quebram: a fonte diminui sozinha até caber. Teclado/pedal: espaço pausa, ↑/↓ velocidade, ←/→ música, PageUp/PageDown, Home, Esc.

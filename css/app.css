@@ -137,6 +137,18 @@ h2 .pill-sem { font-size: 0.8rem; margin-left: 6px; }
 .acoes-centro { justify-content: center; }
 .dialogo-colar textarea { font-family: var(--fonte-mono); font-size: 0.85rem; white-space: pre; overflow-x: auto; min-height: 240px; }
 
+/* Ler print */
+.scanner { display: grid; gap: 8px; justify-items: start; margin-bottom: 12px; }
+.scanner .item-sub { margin: 0; }
+.dialogo-colar .campo + .campo { margin-top: 12px; }
+.scanner .btn { position: relative; cursor: pointer; }
+.scanner .btn:focus-within { outline: 3px solid var(--cor-acorde); outline-offset: 2px; }
+.scanner.lendo .btn { opacity: 0.45; pointer-events: none; }
+.scanner details { width: 100%; min-width: 0; }
+.scanner summary { cursor: pointer; font-weight: 700; min-height: 32px; }
+.scanner-prints { display: grid; gap: 8px; max-height: 260px; overflow: auto; border-radius: 14px; border: 1px solid var(--vidro-borda); }
+.scanner-prints img { width: 100%; height: auto; display: block; }
+
 /* Em telas maiores a barra de controles acompanha a rolagem. */
 @media (min-width: 720px) and (min-height: 600px) {
   .barra { position: sticky; top: calc(58px + env(safe-area-inset-top)); }
