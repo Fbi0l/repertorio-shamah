@@ -208,6 +208,7 @@ export function prepararColagem(bruto) {
     .replace(/\u00a0/g, ' ')
     .split('\n')
     .filter((l) => {
+      if (l.startsWith('#shamah ')) return false; // identificação posta pelo favorito "Cifra"
       const m = l.match(/^\s*tom:\s*([A-G][#b]?(?:m(?!aj))?)/i);
       if (!m) return true;
       if (!tom) tom = m[1][0].toUpperCase() + m[1].slice(1);

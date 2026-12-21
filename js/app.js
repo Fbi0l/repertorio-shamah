@@ -2,7 +2,7 @@ import * as api from './api.js';
 import * as cifra from './cifra.js';
 import { NOME_MINISTERIO } from './config.js';
 import { atualizarAbas } from './menus.js';
-import { codigoFavorito } from './favorito.js';
+import { codigoFavorito, abrirGuardada } from './favorito.js';
 import { lerPrint, juntarPrints, acharMusica, tirarCabecalho } from './scanner.js';
 import { esc, semAcento, aviso, confirmar, abrirDialogo, baixarArquivo, nomeArquivo, formatarData, formatarDataHora, pref } from './util.js';
 
@@ -397,7 +397,7 @@ async function colarCifra(id, dePrint = false, recebido = null) {
   const copiado = recebido ? recebido : dePrint ? { texto: '', html: '' } : await lerCopiado();
   const m = id && api.musica(id);
   const d = abrirDialogo(`<h2>${dePrint ? 'Ler print' : 'Colar cifra'}${m ? ' · ' + esc(m.titulo) : ''}</h2>
-    ${dePrint ? htmlScanner() : '<p class="item-sub">Pode copiar a página inteira da cifra: o app fica só com os acordes e a letra.</p>'}
+    ${dePrint ? htmlScanner() : `<p class="item-sub">${copiado.texto ? 'Confira e toque em Salvar.' : 'Pode copiar a página inteira da cifra: o app fica só com os acordes e a letra.'}</p>`}
     <label class="campo"><span class="sr">Cifra</span>
       <textarea id="txt-colar" rows="12" maxlength="60000" spellcheck="false" placeholder="${dePrint ? 'A cifra lida aparece aqui' : 'Toque aqui, segure e escolha “Colar”'}"></textarea></label>
     <p class="item-sub" id="limpeza" role="status" hidden><span></span> <button type="button" class="btn btn-mini">Manter tudo</button></p>
@@ -426,7 +426,8 @@ async function colarCifra(id, dePrint = false, recebido = null) {
     const detectado = tom || primeiroAcorde(c);
     d.querySelector('#tom-colar').textContent = detectado ? `Tom da cifra: ${detectado}` : '';
   };
-  function receber({ texto, html = '', titulo = '', artista = '', exata = false }) {
+  function receber(copia) {
+    const { texto, html = '', titulo = '', artista = '', exata = false } = abrirGuardada(copia.texto) || copia;
     const r = exata ? { cifra: texto, cabecalho: [], removidas: 0 } : cifra.extrairDaPagina(texto, html);
     original = texto;
     txt.value = r.cifra;
@@ -435,6 +436,8 @@ async function colarCifra(id, dePrint = false, recebido = null) {
     limpeza.querySelector('span').textContent = `Tirei ${r.removidas} linhas da página que não eram da cifra. Confira o começo e o fim.`;
     sugerir([...r.cabecalho, artista], titulo || r.titulo);
     artistaNova = artista;
+    // Evita guardar numa música a cifra que tinha ficado guardada de outra.
+    d.querySelector('#erro-colar').textContent = m && titulo && !acharMusica([titulo], [m]) ? `Atenção: esta cifra é de “${titulo}”. Confira antes de salvar.` : '';
     mostrarTom();
   }
 
@@ -1296,18 +1299,18 @@ function vAjustes() {
 
     <div class="painel vidro bloco">
       <h2>Pegar cifra com um toque</h2>
-      <p>Um favorito que lê a página da cifra aberta e traz só os acordes e a letra para cá. Configure uma vez em cada aparelho.</p>
+      <p>Um favorito que lê a página da cifra aberta e guarda só os acordes e a letra. Depois é só tocar em “Colar cifra” aqui no app, que ele preenche sozinho. Configure uma vez em cada aparelho.</p>
       <div class="acoes acoes-esq"><button class="btn btn-primario" id="copiar-favorito">${ic('ok')} Copiar código do favorito</button></div>
       <details class="ajuda"${ehIOS ? '' : ' open'}><summary>Android (Chrome)</summary><ol>
         <li>Toque em “Copiar código do favorito”.</li>
         <li>No menu <strong>⋮</strong>, toque na <strong>estrela</strong> para salvar esta página nos favoritos e depois em <strong>Editar</strong>.</li>
         <li>Troque o nome por <strong>Cifra</strong>, apague o endereço (URL), cole o código e volte.</li>
-        <li>Para usar: com a cifra aberta, toque na barra de endereço, digite <strong>Cifra</strong> e toque no favorito que aparece com a estrela.</li></ol></details>
+        <li>Para usar: com a cifra aberta, toque na barra de endereço, digite <strong>Cifra</strong> e toque no favorito que aparece com a estrela. No quadro que abrir, toque em <strong>Guardar</strong>.</li></ol></details>
       <details class="ajuda"${ehIOS ? ' open' : ''}><summary>iPhone (Safari)</summary><ol>
         <li>Toque em “Copiar código do favorito”.</li>
         <li>Toque em <strong>Compartilhar</strong> e em <strong>Adicionar aos Favoritos</strong>, com o nome <strong>Cifra</strong>.</li>
         <li>Abra os Favoritos, toque em <strong>Editar</strong>, abra o “Cifra”, apague o endereço e cole o código.</li>
-        <li>Para usar: com a cifra aberta, abra os Favoritos e toque em <strong>Cifra</strong>.</li></ol></details>
+        <li>Para usar: com a cifra aberta, abra os Favoritos e toque em <strong>Cifra</strong>. No quadro que abrir, toque em <strong>Guardar</strong>.</li></ol></details>
       <details class="ajuda"><summary>Computador</summary><p>Arraste este botão para a barra de favoritos: <a class="btn btn-mini" id="arrastar-favorito">Cifra</a></p></details>
     </div>
 
