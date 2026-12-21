@@ -220,6 +220,7 @@ textarea[name='cifra'] { font-family: var(--fonte-mono); font-size: 0.92rem; whi
 /* Ajustes */
 .bloco { padding: 18px; margin-bottom: 14px; }
 .bloco p { margin: 0 0 10px; }
+.bloco h3 { margin: 16px 0 6px; font-size: 1.02rem; }
 .dados-status { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin: 0 0 14px; }
 .dados-status div { padding: 10px 12px; border-radius: 14px; background: rgb(0 0 0 / 0.22); }
 .dados-status dt { font-size: 0.78rem; color: var(--cor-texto-suave); }

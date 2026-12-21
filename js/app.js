@@ -1271,6 +1271,7 @@ function vAjustes() {
   const lixoL = d.louvores.filter((l) => l.excluido);
   const semCifra = api.musicas().filter((m) => !m.cifra.trim()).sort(porTitulo);
   const ehIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const aparelho = ehIOS ? 'ios' : /android/i.test(navigator.userAgent) ? 'android' : 'pc';
   const instalado = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 
   main.innerHTML = `<section class="pagina">
@@ -1291,27 +1292,47 @@ function vAjustes() {
       <h2>Sem cifra ${semCifra.length ? `<span class="pill-sem">${semCifra.length}</span>` : ''}</h2>
       ${
         semCifra.length
-          ? `<p class="nota">Abra cada uma, toque em “Buscar cifra”, copie e toque em “Colar cifra”.</p>
+          ? `<p class="nota">Abra cada uma, toque em “Buscar cifra” e traga a cifra por um dos jeitos explicados abaixo.</p>
             <ul class="lista">${semCifra.map((m) => `<li><a class="item" href="#/m/${m.id}"><span class="item-txt"><span class="item-tit">${esc(m.titulo)}</span><span class="item-sub">${esc([m.artista, ...(m.temas || [])].filter(Boolean).join(' · '))}</span></span>${ic('seta')}</a></li>`).join('')}</ul>`
           : '<p class="nota">Todas as músicas já têm cifra.</p>'
       }
     </div>
 
     <div class="painel vidro bloco">
-      <h2>Pegar cifra com um toque</h2>
-      <p>Um favorito que lê a página da cifra aberta e guarda só os acordes e a letra. Depois é só tocar em “Colar cifra” aqui no app, que ele preenche sozinho. Configure uma vez em cada aparelho.</p>
-      <div class="acoes acoes-esq"><button class="btn btn-primario" id="copiar-favorito">${ic('ok')} Copiar código do favorito</button></div>
-      <details class="ajuda"${ehIOS ? '' : ' open'}><summary>Android (Chrome)</summary><ol>
-        <li>Toque em “Copiar código do favorito”.</li>
+      <h2>Como trazer uma cifra</h2>
+      <p>Basta uma pessoa colocar a cifra: ela aparece para a banda toda. Quem só vai tocar não precisa configurar nada.</p>
+      <h3>1. Favorito “Cifra” (o mais rápido)</h3>
+      <p>Lê a página da cifra aberta no navegador e traz só o tom, os acordes e a letra. Configure uma vez em cada aparelho que for buscar cifras.</p>
+      <details class="ajuda"${aparelho === 'pc' ? ' open' : ''}><summary>No computador</summary>
+        <p><strong>Configurar:</strong></p><ol>
+        <li>Mostre a barra de favoritos: <strong>Ctrl+Shift+B</strong> no Chrome e no Edge.</li>
+        <li>Arraste este botão para a barra: <a class="btn btn-mini" id="arrastar-favorito">Cifra</a></li></ol>
+        <p><strong>Usar:</strong></p><ol>
+        <li>Abra a página da cifra e clique em <strong>Cifra</strong> na barra de favoritos.</li>
+        <li>No quadro que aparece embaixo, clique em <strong>Abrir no repertório</strong>.</li>
+        <li>Confira a cifra e a música, e clique em <strong>Salvar</strong>.</li></ol></details>
+      <details class="ajuda"${aparelho === 'android' ? ' open' : ''}><summary>No Android (Chrome)</summary>
+        <p><strong>Configurar</strong> (abra este site pelo Chrome, não pelo app instalado):</p><ol>
+        <li><button class="btn btn-mini" data-copiar-favorito>Copiar código do favorito</button></li>
         <li>No menu <strong>⋮</strong>, toque na <strong>estrela</strong> para salvar esta página nos favoritos e depois em <strong>Editar</strong>.</li>
-        <li>Troque o nome por <strong>Cifra</strong>, apague o endereço (URL), cole o código e volte.</li>
-        <li>Para usar: com a cifra aberta, toque na barra de endereço, digite <strong>Cifra</strong> e toque no favorito que aparece com a estrela. No quadro que abrir, toque em <strong>Guardar</strong>.</li></ol></details>
-      <details class="ajuda"${ehIOS ? ' open' : ''}><summary>iPhone (Safari)</summary><ol>
-        <li>Toque em “Copiar código do favorito”.</li>
+        <li>Troque o nome por <strong>Cifra</strong>, apague o endereço (URL), cole o código e volte.</li></ol>
+        <p><strong>Usar:</strong></p><ol>
+        <li>Com a cifra aberta, toque na barra de endereço, digite <strong>Cifra</strong> e toque no favorito com a estrela.</li>
+        <li>No quadro que aparece embaixo, toque em <strong>Guardar</strong>.</li>
+        <li>Aqui no app, toque em <strong>Colar cifra</strong>: ele preenche sozinho. Confira e salve.</li></ol></details>
+      <details class="ajuda"${aparelho === 'ios' ? ' open' : ''}><summary>No iPhone (Safari)</summary>
+        <p><strong>Configurar</strong> (abra este site pelo Safari, não pelo app instalado):</p><ol>
+        <li><button class="btn btn-mini" data-copiar-favorito>Copiar código do favorito</button></li>
         <li>Toque em <strong>Compartilhar</strong> e em <strong>Adicionar aos Favoritos</strong>, com o nome <strong>Cifra</strong>.</li>
-        <li>Abra os Favoritos, toque em <strong>Editar</strong>, abra o “Cifra”, apague o endereço e cole o código.</li>
-        <li>Para usar: com a cifra aberta, abra os Favoritos e toque em <strong>Cifra</strong>. No quadro que abrir, toque em <strong>Guardar</strong>.</li></ol></details>
-      <details class="ajuda"><summary>Computador</summary><p>Arraste este botão para a barra de favoritos: <a class="btn btn-mini" id="arrastar-favorito">Cifra</a></p></details>
+        <li>Abra os Favoritos, toque em <strong>Editar</strong>, abra o “Cifra”, apague o endereço e cole o código.</li></ol>
+        <p><strong>Usar:</strong></p><ol>
+        <li>Com a cifra aberta, abra os Favoritos e toque em <strong>Cifra</strong>.</li>
+        <li>No quadro que aparece embaixo, toque em <strong>Guardar</strong>.</li>
+        <li>Aqui no app, toque em <strong>Colar cifra</strong> e, se o iPhone mostrar, em <strong>Colar</strong>. Confira e salve.</li></ol></details>
+      <h3>2. Copiar a página</h3>
+      <p>Sem configurar nada: selecione tudo na página da cifra, copie e toque em <strong>Colar cifra</strong>. O app tira o que não é cifra.</p>
+      <h3>3. Ler print</h3>
+      <p>Só tem a imagem? Toque em <strong>Ler print</strong> e escolha um ou mais prints, na ordem da música.</p>
     </div>
 
     <div class="painel vidro bloco">
@@ -1357,14 +1378,16 @@ function vAjustes() {
     e.preventDefault();
     aviso('Arraste para a barra de favoritos e use com a página da cifra aberta.');
   });
-  main.querySelector('#copiar-favorito').addEventListener('click', async () => {
-    try {
-      await navigator.clipboard.writeText(codigoFavorito());
-      aviso('Código copiado. Agora siga os passos abaixo.');
-    } catch {
-      aviso('O navegador não deixou copiar. Tente pelo Chrome ou Safari.', { erro: true });
-    }
-  });
+  main.querySelectorAll('[data-copiar-favorito]').forEach((b) =>
+    b.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(codigoFavorito());
+        aviso('Código copiado. Siga para o próximo passo.');
+      } catch {
+        aviso('O navegador não deixou copiar. Tente pelo Chrome ou Safari.', { erro: true });
+      }
+    })
+  );
   main.querySelector('#instalar')?.addEventListener('click', async () => {
     instalador.prompt();
     await instalador.userChoice;
