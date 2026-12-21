@@ -19,7 +19,11 @@ function abrirTutorial() {
   const acoes = d.querySelector('.acoes');
 
   function mostrar(n) {
+    passo.style.setProperty('--lado', n < atual ? -1 : 1);
     atual = n;
+    passo.classList.remove('troca');
+    void passo.offsetWidth; // recomeça a animação a cada passo
+    if (acoes.innerHTML) passo.classList.add('troca');
     const [icone, titulo, texto] = PASSOS[n];
     const ultimo = n === PASSOS.length - 1;
     passo.innerHTML = `<p class="tutorial-conta">Passo ${n + 1} de ${PASSOS.length}</p>

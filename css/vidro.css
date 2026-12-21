@@ -7,7 +7,6 @@
 :root {
   color-scheme: dark;
   --cor-fundo: #0a0a0a;
-  --cor-fundo-2: #17140a;
   --cor-superficie: #1c1c1c;
   --cor-solida: #161616;
   --cor-texto: #ffffff;
@@ -21,7 +20,7 @@
   --vidro-bg: rgb(255 255 255 / 0.08);
   --vidro-bg-forte: rgb(24 24 24 / 0.84);
   --vidro-borda: rgb(255 255 255 / 0.14);
-  --vidro-blur: 20px;
+  --vidro-blur: 14px;
   --raio: 22px;
   --raio-pequeno: 14px;
   --sombra: 0 10px 30px rgb(0 0 0 / 0.5);
@@ -43,35 +42,29 @@ body {
   line-height: 1.45;
 }
 
-/* Fundo com profundidade: manchas de cor desfocadas que se movem devagar. */
+/* Fundo com profundidade: só degradês parados. Manchas com filter/animação obrigavam o celular
+   a redesenhar a tela inteira o tempo todo (o vidro precisa ser refeito a cada quadro). */
 .fundo {
   position: fixed;
   inset: 0;
   z-index: -1;
-  overflow: hidden;
-  background: radial-gradient(120% 80% at 10% 0%, var(--cor-fundo-2), var(--cor-fundo) 60%);
+  background:
+    radial-gradient(60vmax 60vmax at 100% -4%, rgb(255 199 0 / 0.15), transparent 70%),
+    radial-gradient(40vmax 40vmax at 72% 58%, rgb(255 199 0 / 0.06), transparent 70%),
+    radial-gradient(60vmax 60vmax at -4% 104%, rgb(255 255 255 / 0.07), transparent 70%),
+    var(--cor-fundo);
 }
-.fundo span {
-  position: absolute;
-  width: 46vmax;
-  height: 46vmax;
-  border-radius: 50%;
-  filter: blur(70px);
-  opacity: 0.14;
-  animation: flutuar 26s ease-in-out infinite alternate;
-}
-.fundo span:nth-child(1) { background: #ffc700; top: -14vmax; right: -10vmax; }
-.fundo span:nth-child(2) { background: #ffffff; bottom: -18vmax; left: -14vmax; animation-delay: -9s; opacity: 0.07; }
-.fundo span:nth-child(3) { background: #ffc700; top: 40%; left: 55%; width: 26vmax; height: 26vmax; animation-delay: -16s; opacity: 0.08; }
-@keyframes flutuar { to { transform: translate3d(-6vmax, 5vmax, 0) scale(1.08); } }
 
-/* Vidro */
+/* Vidro. O desfoque só existe onde passa conteúdo por trás (topo, abas, barra, janelas, avisos);
+   nos painéis o fundo já é liso, então a transparência basta e a rolagem fica leve. */
 .vidro {
   background: var(--vidro-bg);
-  -webkit-backdrop-filter: blur(var(--vidro-blur)) saturate(140%);
-  backdrop-filter: blur(var(--vidro-blur)) saturate(140%);
   border: 1px solid var(--vidro-borda);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), var(--sombra);
+}
+.topo, .abas, .barra, .dialogo, .aviso {
+  -webkit-backdrop-filter: blur(var(--vidro-blur)) saturate(140%);
+  backdrop-filter: blur(var(--vidro-blur)) saturate(140%);
 }
 .painel { border-radius: var(--raio); }
 
@@ -91,6 +84,7 @@ body {
   cursor: pointer;
   transition: transform var(--rapido) ease-out, background var(--rapido), box-shadow var(--rapido);
   -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
 .btn { min-height: 44px; padding: 0.55em 1.05em; }
 .btn-ic { width: 44px; height: 44px; flex: none; font-size: 0.95rem; }
@@ -183,11 +177,11 @@ body {
   border-radius: var(--raio);
   color: var(--cor-texto);
   background: var(--vidro-bg-forte);
-  --vidro-blur: 28px;
   overflow: auto;
 }
 .dialogo[open] { animation: abrir var(--medio) ease-out; }
-.dialogo::backdrop { background: rgb(0 0 0 / 0.65); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+.dialogo::backdrop { background: rgb(0 0 0 / 0.7); animation: aparecer var(--medio) ease-out; }
+@keyframes aparecer { from { opacity: 0; } }
 .dialogo h2 { margin: 0 0 10px; font-size: 1.2rem; }
 @keyframes abrir { from { opacity: 0; transform: translateY(8px) scale(0.97); } }
 
@@ -204,7 +198,6 @@ body {
 /* Acessibilidade e aparelhos mais simples */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
-  .fundo span { animation: none; }
 }
 @media (prefers-reduced-transparency: reduce) {
   .vidro, .dialogo, .aviso { background: var(--cor-solida); -webkit-backdrop-filter: none; backdrop-filter: none; }

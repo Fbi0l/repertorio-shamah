@@ -41,6 +41,7 @@ function rotear(manterPosicao = false) {
   limpezas.forEach((f) => f());
   limpezas = [];
   aoMudarDados = null;
+  main.classList.toggle('sem-entrada', manterPosicao);
   const [caminho, qs] = (location.hash.slice(1) || '/').split('?');
   const params = new URLSearchParams(qs || '');
   document.body.classList.toggle('em-palco', caminho.startsWith('/palco'));
@@ -109,10 +110,10 @@ function textoMusica(m, semitons, modo) {
 // ---------- Músicas ----------
 function vMusicas() {
   main.innerHTML = `<section class="pagina">
-    <img class="hero-logo" src="img/logo-shamah.webp" alt="Ministério de Louvor Shamah — Deus presente" width="1100" height="413">
+    <img class="hero-logo" src="img/logo-shamah.webp" alt="Ministério de Louvor Shamah — Deus presente" width="840" height="315" decoding="async">
     <div class="cab-pagina">
       <div><p class="sobretitulo">${esc(NOME_MINISTERIO)}</p><h1>Músicas</h1></div>
-      <div class="acoes"><button class="btn" id="colar-pagina">${ic('ok')} Colar cifra</button>
+      <div class="acoes-lista"><button class="btn" id="colar-pagina">${ic('colar')} Colar cifra</button>
         <button class="btn" id="ler-print">${ic('scanner')} Ler print</button>
         <a class="btn btn-primario" href="#/m/novo">${ic('mais')} Nova música</a></div>
     </div>
@@ -243,7 +244,7 @@ function vMusica(params, id) {
           <div class="acoes acoes-centro">
             <a class="btn" href="${esc(linkBusca(m))}" target="_blank" rel="noopener noreferrer">${ic('busca')} ${/[?&]q=/.test(linkBusca(m)) ? 'Buscar cifra' : 'Abrir cifra'}</a>
             <button class="btn" data-acao="print">${ic('scanner')} Ler print</button>
-            <button class="btn btn-primario" data-acao="colar">${ic('ok')} Colar cifra</button>
+            <button class="btn btn-primario" data-acao="colar">${ic('colar')} Colar cifra</button>
           </div></div>`;
     elCifra.classList.toggle('modo-letra', modo === 'letra');
     elCifra.style.setProperty('--fs', fonte + 'px');

@@ -18,11 +18,13 @@
   box-shadow: none;
 }
 .marca { display: inline-flex; align-items: center; gap: 10px; color: var(--cor-texto); text-decoration: none; }
+.status { white-space: nowrap; }
 .marca img { height: 38px; width: auto; display: block; }
 .marca span { font-weight: 600; font-size: 0.8rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--cor-texto-suave); border-left: 1px solid rgb(255 255 255 / 0.2); padding-left: 10px; }
 .hero-logo { display: block; width: min(420px, 86%); height: auto; margin: 6px auto 22px; filter: drop-shadow(0 10px 30px rgb(255 199 0 / 0.18)); }
 .status { font-size: 0.8rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: rgb(255 199 0 / 0.16); color: var(--cor-acorde); border: 1px solid rgb(255 199 0 / 0.35); }
 
+@media (max-width: 440px) { .marca span { display: none; } }
 #abrir-tutorial { margin-left: auto; font-weight: 700; font-size: 1.1rem; }
 .status:not([hidden]) { margin-left: auto; }
 .status:not([hidden]) + #abrir-tutorial { margin-left: 10px; }
@@ -30,6 +32,8 @@
 
 /* Tutorial */
 .tutorial-passo { min-height: 290px; outline: none; line-height: 1.5; }
+.tutorial-passo.troca { animation: trocar 0.22s ease-out; }
+@keyframes trocar { from { opacity: 0; transform: translateX(calc(var(--lado, 1) * 18px)); } }
 .tutorial-passo p { margin: 0 0 10px; }
 .tutorial-passo ul { margin: 0 0 10px; padding-left: 1.3em; display: grid; gap: 6px; }
 .tutorial-passo a { color: var(--cor-acorde); font-weight: 700; }
@@ -37,7 +41,9 @@
 .tutorial-ic { display: grid; place-items: center; width: 56px; height: 56px; margin: 4px 0 12px; border-radius: 50%; background: var(--cor-destaque); color: var(--cor-sobre-destaque); font-size: 1.3rem; }
 
 main, main:focus-visible { outline: none; }
-.pagina { width: min(920px, 100%); margin: 0 auto; padding: 18px 14px calc(120px + env(safe-area-inset-bottom)); animation: entrar 0.35s ease-out; }
+.pagina { width: min(920px, 100%); margin: 0 auto; padding: 18px 14px calc(120px + env(safe-area-inset-bottom)); animation: entrar 0.24s ease-out; }
+/* Atualização dos dados na mesma tela: troca sem repetir a animação (não pisca). */
+main.sem-entrada .pagina { animation: none; }
 @keyframes entrar { from { opacity: 0; transform: translateY(6px); } }
 
 h1 { font-family: var(--fonte-titulo); font-weight: 400; font-size: clamp(1.6rem, 4vw, 2.2rem); line-height: 1.1; margin: 0; letter-spacing: 0.01em; }
@@ -45,6 +51,12 @@ h1 { font-family: var(--fonte-titulo); font-weight: 400; font-size: clamp(1.6rem
 h2 { font-size: 1.1rem; margin: 0 0 10px; }
 .sobretitulo { margin: 0 0 2px; color: var(--cor-acorde); font-size: 0.8rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
 .cab-pagina { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+/* Ações da lista: no celular, três botões iguais numa linha só. */
+.acoes-lista { display: flex; gap: 10px; }
+@media (max-width: 560px) {
+  .acoes-lista { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; }
+  .acoes-lista .btn { flex-direction: column; gap: 4px; padding: 10px 4px; border-radius: 18px; font-size: 0.88rem; }
+}
 .voltar { display: inline-flex; align-items: center; gap: 4px; color: var(--cor-texto-suave); text-decoration: none; font-weight: 600; margin-bottom: 10px; min-height: 36px; }
 .voltar:hover { color: var(--cor-texto); }
 .titulo-grupo { margin: 22px 4px 8px; font-size: 0.85rem; color: var(--cor-texto-suave); text-transform: uppercase; letter-spacing: 0.08em; }
@@ -53,7 +65,7 @@ h2 { font-size: 1.1rem; margin: 0 0 10px; }
 code { font-family: var(--fonte-mono); background: rgb(255 255 255 / 0.1); padding: 1px 6px; border-radius: 6px; font-size: 0.9em; }
 
 /* Filtros */
-.filtros { padding: 12px; display: grid; gap: 10px; }
+.filtros { padding: 12px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .busca { display: flex; align-items: center; gap: 10px; padding: 0 14px; border-radius: 999px; background: rgb(0 0 0 / 0.25); border: 1px solid var(--vidro-borda); color: var(--cor-texto-suave); }
 .busca:focus-within { border-color: var(--cor-destaque); }
 .busca input { flex: 1; min-width: 0; min-height: 46px; border: 0; background: none; color: var(--cor-texto); font: inherit; font-size: 1rem; outline: none; }
@@ -68,7 +80,7 @@ select {
   padding: 0 32px 0 12px;
   border-radius: 12px;
   border: 1px solid var(--vidro-borda);
-  background: rgb(0 0 0 / 0.28) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c8bbdb' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 8px center / 16px;
+  background: rgb(0 0 0 / 0.28) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c4c4c4' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 8px center / 16px;
   appearance: none;
 }
 select option, select optgroup { background: var(--cor-solida); color: var(--cor-texto); }
@@ -128,6 +140,18 @@ h2 .pill-sem { font-size: 0.8rem; margin-left: 6px; }
 }
 .grupo { display: inline-flex; align-items: center; gap: 6px; }
 .acoes-musica { margin-left: auto; flex-wrap: wrap; }
+/* No celular a barra cabe em três linhas, para a cifra aparecer logo. */
+@media (max-width: 560px) {
+  .barra:has(.acoes-musica) { gap: 6px; }
+  .barra:has(.acoes-musica) .grupo { gap: 4px; }
+  .barra:has(.acoes-musica) .btn-ic { width: 40px; height: 40px; }
+  .barra .acoes-musica { display: contents; }
+  .barra .segmentado { order: 1; }
+  .barra .segmentado button { padding-inline: 0.7em; }
+  .barra .acoes-musica > * { order: 2; padding-inline: 0.65em; }
+  .barra .acoes-musica > .btn-ic { padding: 0; }
+  .barra .acoes-musica > [data-acao='palco'], .barra .acoes-musica > [href$='/editar'] { order: 1; }
+}
 .tom-atual { min-width: 3.2em; text-align: center; font-family: var(--fonte-mono); font-weight: 800; font-size: 1.1rem; color: var(--cor-acorde); }
 .tom-atual.mudado { text-shadow: 0 0 12px rgb(255 199 0 / 0.6); }
 
@@ -155,6 +179,7 @@ h2 .pill-sem { font-size: 0.8rem; margin-left: 6px; }
 .scanner .item-sub { margin: 0; }
 .dialogo-colar .campo ~ .campo { margin-top: 12px; }
 .dialogo-colar [hidden] { display: none; }
+.dialogo-colar .item-sub { margin: 8px 0 10px; }
 .scanner .btn { position: relative; cursor: pointer; }
 .scanner .btn:focus-within { outline: 3px solid var(--cor-acorde); outline-offset: 2px; }
 .scanner.lendo .btn { opacity: 0.45; pointer-events: none; }
