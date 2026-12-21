@@ -23,6 +23,19 @@
 .hero-logo { display: block; width: min(420px, 86%); height: auto; margin: 6px auto 22px; filter: drop-shadow(0 10px 30px rgb(255 199 0 / 0.18)); }
 .status { font-size: 0.8rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: rgb(255 199 0 / 0.16); color: var(--cor-acorde); border: 1px solid rgb(255 199 0 / 0.35); }
 
+#abrir-tutorial { margin-left: auto; font-weight: 700; font-size: 1.1rem; }
+.status:not([hidden]) { margin-left: auto; }
+.status:not([hidden]) + #abrir-tutorial { margin-left: 10px; }
+#trazer-cifra { scroll-margin-top: 80px; }
+
+/* Tutorial */
+.tutorial-passo { min-height: 290px; outline: none; line-height: 1.5; }
+.tutorial-passo p { margin: 0 0 10px; }
+.tutorial-passo ul { margin: 0 0 10px; padding-left: 1.3em; display: grid; gap: 6px; }
+.tutorial-passo a { color: var(--cor-acorde); font-weight: 700; }
+.tutorial .tutorial-conta { font-size: 0.85rem; color: var(--cor-texto-suave); }
+.tutorial-ic { display: grid; place-items: center; width: 56px; height: 56px; margin: 4px 0 12px; border-radius: 50%; background: var(--cor-destaque); color: var(--cor-sobre-destaque); font-size: 1.3rem; }
+
 main, main:focus-visible { outline: none; }
 .pagina { width: min(920px, 100%); margin: 0 auto; padding: 18px 14px calc(120px + env(safe-area-inset-bottom)); animation: entrar 0.35s ease-out; }
 @keyframes entrar { from { opacity: 0; transform: translateY(6px); } }

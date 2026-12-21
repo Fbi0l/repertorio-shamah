@@ -4,6 +4,7 @@ import { NOME_MINISTERIO } from './config.js';
 import { atualizarAbas } from './menus.js';
 import { codigoFavorito, abrirGuardada } from './favorito.js';
 import { lerPrint, juntarPrints, acharMusica, tirarCabecalho } from './scanner.js';
+import { tutorialNaPrimeiraVez } from './tutorial.js';
 import { esc, semAcento, aviso, confirmar, abrirDialogo, baixarArquivo, nomeArquivo, formatarData, formatarDataHora, pref } from './util.js';
 
 const main = document.getElementById('conteudo');
@@ -1302,7 +1303,7 @@ function vAjustes() {
     </div>
 
     <div class="painel vidro bloco">
-      <h2>Como trazer uma cifra</h2>
+      <h2 id="trazer-cifra">Como trazer uma cifra</h2>
       <p>Basta uma pessoa colocar a cifra: ela aparece para a banda toda. Quem só vai tocar não precisa configurar nada.</p>
       <h3>1. Favorito “Cifra” (o mais rápido)</h3>
       <p>Lê a página da cifra aberta no navegador e traz só o tom, os acordes e a letra. Configure uma vez em cada aparelho que for buscar cifras.</p>
@@ -1469,7 +1470,9 @@ window.addEventListener('beforeinstallprompt', (e) => {
 document.title = 'Shamah · Repertório';
 api.semearExemplo();
 mostrarStatus();
+const chegada = location.hash.slice(1); // rotear() pode trocar o endereço (ex.: #/receber)
 rotear();
+tutorialNaPrimeiraVez(chegada);
 sincronizarAgora();
 
 if ('serviceWorker' in navigator) {

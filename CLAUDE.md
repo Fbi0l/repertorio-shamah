@@ -22,6 +22,7 @@ PWA para a banda do ministério de louvor: lista de músicas com cifra e letra, 
 /js/scanner.js         lê print de cifra (OCR no aparelho) e monta acordes sobre a letra
 /js/favorito.js        código do favorito "Cifra" (bookmarklet) que lê a página aberta e manda para #/receber
 /js/menus.js           barra de abas com indicador deslizante
+/js/tutorial.js        tutorial em passos (primeira abertura em cada aparelho e botão "?" do topo); atualizar os PASSOS quando uma função mudar
 /js/util.js            esc, avisos, diálogos, download, preferências
 /vendor/leitor/        Tesseract.js 7.0.0 + idioma português (Apache-2.0), carregado só ao usar "Ler print"
 /supabase/migrations/  SQL versionado (fonte da verdade do banco)
