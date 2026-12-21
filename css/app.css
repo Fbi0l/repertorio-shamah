@@ -54,7 +54,7 @@ h2 { font-size: 1.1rem; margin: 0 0 10px; }
 /* Ações da lista: no celular, três botões iguais numa linha só. */
 .acoes-lista { display: flex; gap: 10px; }
 @media (max-width: 560px) {
-  .acoes-lista { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; }
+  .acoes-lista { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; width: 100%; }
   .acoes-lista .btn { flex-direction: column; gap: 4px; padding: 10px 4px; border-radius: 18px; font-size: 0.88rem; }
 }
 .voltar { display: inline-flex; align-items: center; gap: 4px; color: var(--cor-texto-suave); text-decoration: none; font-weight: 600; margin-bottom: 10px; min-height: 36px; }
@@ -253,6 +253,12 @@ textarea[name='cifra'] { font-family: var(--fonte-mono); font-size: 0.92rem; whi
   .tom-item { margin-left: 40px; }
   .controles { margin-left: auto; }
 }
+.lista-conferir { padding: 0; }
+.lista-conferir .item-louvor { display: flex; align-items: center; gap: 10px; padding: 12px 0; flex-wrap: wrap; }
+.lista-conferir .item-txt { gap: 6px; min-width: 0; }
+.lista-conferir .item-txt select { width: 100%; min-width: 0; min-height: 44px; font-weight: 700; text-overflow: ellipsis; }
+.pagina > h1 { margin-bottom: 14px; }
+.resumo-lista { margin: 0 0 4px; font-weight: 700; }
 .lista-dialogo { margin: 12px 0 0; padding: 0; max-height: 50dvh; overflow: auto; }
 
 /* Ajustes */

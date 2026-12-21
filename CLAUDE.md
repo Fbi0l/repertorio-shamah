@@ -21,6 +21,7 @@ PWA para a banda do ministério de louvor: lista de músicas com cifra e letra, 
 /js/cifra.js           reconhece, transpõe e renderiza cifras
 /js/scanner.js         lê print de cifra (OCR no aparelho) e monta acordes sobre a letra
 /js/favorito.js        código do favorito "Cifra" (bookmarklet) que lê a página aberta e manda para #/receber
+/js/lista.js           lê uma lista de nomes colada e acha cada música no repertório (`lerLista()`)
 /js/menus.js           barra de abas com indicador deslizante
 /js/tutorial.js        tutorial em passos (primeira abertura em cada aparelho e botão "?" do topo); atualizar os PASSOS quando uma função mudar
 /js/util.js            esc, avisos, diálogos, download, preferências
@@ -31,7 +32,7 @@ PWA para a banda do ministério de louvor: lista de músicas com cifra e letra, 
 /fonts/                fontes da marca (Archivo Black, Outfit)
 
 ## Rotas
-`#/` músicas · `#/m/:id?t=semitons&de=louvorId` · `#/m/novo` · `#/m/:id/editar` · `#/l` louvores · `#/l/:id` · `#/l/novo?musica=&tom=` · `#/l/:id/editar` · `#/palco/m/:id?t=` · `#/palco/l/:id?i=` · `#/receber?titulo=&artista=&exata=&texto=` (chegada do favorito) · `#/ajustes`
+`#/` músicas · `#/m/:id?t=semitons&de=louvorId` · `#/m/novo` · `#/m/:id/editar` · `#/l` louvores · `#/l/:id` · `#/l/novo?musica=&tom=` · `#/l/lista?em=louvorId` (criar louvor de uma lista colada, ou acrescentar a um existente) · `#/l/:id/editar` · `#/palco/m/:id?t=` · `#/palco/l/:id?i=` · `#/receber?titulo=&artista=&exata=&texto=` (chegada do favorito) · `#/ajustes`
 
 ## Banco de dados (Supabase)
 - `musicas` — título, artista, tom, bpm, temas (text[]), cifra (texto), link, excluida.

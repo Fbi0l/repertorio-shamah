@@ -2,6 +2,7 @@ import * as api from './api.js';
 import * as cifra from './cifra.js';
 import { NOME_MINISTERIO } from './config.js';
 import { atualizarAbas } from './menus.js';
+import { lerLista } from './lista.js';
 import { codigoFavorito, abrirGuardada } from './favorito.js';
 import { lerPrint, juntarPrints, acharMusica, tirarCabecalho } from './scanner.js';
 import { tutorialNaPrimeiraVez } from './tutorial.js';
@@ -28,6 +29,7 @@ const ROTAS = [
   [/^\/m\/([\w-]+)\/editar$/, vEditorMusica],
   [/^\/m\/([\w-]+)$/, vMusica],
   [/^\/l$/, vLouvores],
+  [/^\/l\/lista$/, vListaColada],
   [/^\/l\/novo$/, (p) => vEditorLouvor(p, null)],
   [/^\/l\/([\w-]+)\/editar$/, vEditorLouvor],
   [/^\/l\/([\w-]+)$/, vLouvor],
@@ -697,7 +699,8 @@ function vLouvores() {
   main.innerHTML = `<section class="pagina">
     <div class="cab-pagina">
       <div><p class="sobretitulo">${esc(NOME_MINISTERIO)}</p><h1>Louvores e Missões</h1></div>
-      <a class="btn btn-primario" href="#/l/novo">${ic('mais')} Novo</a>
+      <div class="acoes-lista"><a class="btn" href="#/l/lista">${ic('colar')} Criar de uma lista</a>
+        <a class="btn btn-primario" href="#/l/novo">${ic('mais')} Novo</a></div>
     </div>
     <div class="filtro-local" id="filtro-local" role="group" aria-label="Filtrar por local"></div>
     <div id="grupos"></div>
@@ -770,11 +773,12 @@ function vLouvor(params, id) {
     <div class="barra vidro">
       <a class="btn btn-primario ${l.itens.length ? '' : 'desativado'}" href="#/palco/l/${l.id}" ${l.itens.length ? '' : 'aria-disabled="true" tabindex="-1"'}>${ic('palco')} Abrir no palco</a>
       <button class="btn" id="adicionar">${ic('mais')} Adicionar música</button>
+      <a class="btn" href="#/l/lista?em=${l.id}">${ic('colar')} Colar lista</a>
       <span class="espaco"></span>
       <button class="btn-ic" id="baixar" aria-label="Baixar o louvor em texto" title="Baixar (.txt)">${ic('baixar')}</button>
       <a class="btn-ic" href="#/l/${l.id}/editar" aria-label="Editar dados do louvor" title="Editar">${ic('editar')}</a>
     </div>
-    <ol class="lista painel vidro lista-louvor" id="itens">${linhas || '<li class="vazio">Nenhuma música ainda. Use “Adicionar música”.</li>'}</ol>
+    <ol class="lista painel vidro lista-louvor" id="itens">${linhas || '<li class="vazio">Nenhuma música ainda. Use “Adicionar música” ou “Colar lista”.</li>'}</ol>
   </section>`;
 
   async function salvarItens(novos, focoSeletor, ...alternativas) {
@@ -873,6 +877,27 @@ function adicionarMusicas(louvorId) {
   q.focus();
 }
 
+// Dados do louvor/missão: usados no editor e na criação a partir de uma lista.
+const htmlCamposLouvor = (v) => `<fieldset class="campo largo tipo-escolha"><legend>Tipo</legend>
+        <label><input type="radio" name="tipo" value="louvor" ${v.tipo === 'louvor' ? 'checked' : ''}> Louvor</label>
+        <label><input type="radio" name="tipo" value="missao" ${v.tipo === 'missao' ? 'checked' : ''}> Missão</label>
+      </fieldset>
+      <div class="grade">
+        <label class="campo largo">Nome *<input name="nome" required maxlength="200" value="${esc(v.nome)}" placeholder="Ex.: Louvor de domingo, Missão no bairro" autocomplete="off"></label>
+        <label class="campo">Data<input name="data" type="date" value="${esc(v.data || '')}"></label>
+        <label class="campo">Local<input name="local" maxlength="200" value="${esc(v.local || '')}" autocomplete="off" list="locais-usados" placeholder="Ex.: Matriz, Capela São José"></label>
+        <datalist id="locais-usados">${locaisUsados().map((x) => `<option value="${esc(x)}">`).join('')}</datalist>
+        <label class="campo largo">Observações<textarea name="observacoes" rows="3" maxlength="5000">${esc(v.observacoes || '')}</textarea></label>
+      </div>`;
+
+const lerCamposLouvor = (form) => ({
+  nome: form.nome.value.trim(),
+  tipo: form.tipo.value,
+  data: form.data.value || null,
+  local: form.local.value.trim() || null,
+  observacoes: form.observacoes.value.trim() || null,
+});
+
 function vEditorLouvor(params, id) {
   let l = id ? api.louvor(id) : null;
   if (id && !l) return naoEncontrado('Louvor não encontrado.');
@@ -883,17 +908,7 @@ function vEditorLouvor(params, id) {
     <a class="voltar" href="${l ? '#/l/' + l.id : '#/l'}">${ic('voltar')} Cancelar</a>
     <h1>${l ? 'Editar' : 'Novo louvor ou missão'}</h1>
     <form class="form painel vidro" id="form" novalidate>
-      <fieldset class="campo largo tipo-escolha"><legend>Tipo</legend>
-        <label><input type="radio" name="tipo" value="louvor" ${v.tipo === 'louvor' ? 'checked' : ''}> Louvor</label>
-        <label><input type="radio" name="tipo" value="missao" ${v.tipo === 'missao' ? 'checked' : ''}> Missão</label>
-      </fieldset>
-      <div class="grade">
-        <label class="campo largo">Nome *<input name="nome" required maxlength="200" value="${esc(v.nome)}" placeholder="Ex.: Louvor de domingo, Missão no bairro" autocomplete="off"></label>
-        <label class="campo">Data<input name="data" type="date" value="${esc(v.data || '')}"></label>
-        <label class="campo">Local<input name="local" maxlength="200" value="${esc(v.local || '')}" autocomplete="off" list="locais-usados" placeholder="Ex.: Matriz, Capela São José"></label>
-        <datalist id="locais-usados">${locaisUsados().map((x) => `<option value="${esc(x)}">`).join('')}</datalist>
-        <label class="campo largo">Observações<textarea name="observacoes" rows="3" maxlength="5000">${esc(v.observacoes || '')}</textarea></label>
-      </div>
+      ${htmlCamposLouvor(v)}
       <p class="erro-form" id="erro" role="alert"></p>
       <div class="acoes">
         ${l ? `<button type="button" class="btn btn-perigo" id="excluir">${ic('lixo')} Mandar para a lixeira</button>` : ''}
@@ -920,11 +935,7 @@ function vEditorLouvor(params, id) {
     try {
       const salvo = await api.salvarLouvor({
         ...(base || {}),
-        nome,
-        tipo: form.tipo.value,
-        data: form.data.value || null,
-        local: form.local.value.trim() || null,
-        observacoes: form.observacoes.value.trim() || null,
+        ...lerCamposLouvor(form),
         itens,
       });
       aviso('Salvo.');
@@ -945,6 +956,151 @@ function vEditorLouvor(params, id) {
       aviso(err.message, { erro: true });
     }
   });
+}
+
+// Cola uma lista de nomes, confere o que o app reconheceu e cria o louvor/missão.
+// Com ?em=<id>, põe as músicas no fim de um louvor que já existe.
+function vListaColada(params) {
+  const destinoId = params.get('em');
+  const destino = destinoId && api.louvor(destinoId);
+  if (destinoId && (!destino || destino.excluido)) return naoEncontrado('Louvor não encontrado.');
+  const voltar = destino ? `#/l/${destino.id}` : '#/l';
+
+  main.innerHTML = `<section class="pagina">
+    <a class="voltar" href="${voltar}">${ic('voltar')} Cancelar</a>
+    <h1>${destino ? 'Colar lista' : 'Criar de uma lista'}</h1>
+    <form class="form painel vidro" id="form" novalidate>
+      <label class="campo">Lista de músicas <small>(uma por linha; pode ter número, artista e tom)</small>
+        <textarea name="lista" rows="8" maxlength="20000" spellcheck="false" placeholder="1. Nome da música - G&#10;2. Outra música (Am)&#10;3. Mais uma"></textarea></label>
+      <div id="conferir" hidden>
+        <p class="resumo-lista" role="status"></p>
+        <ol class="lista lista-conferir"></ol>
+      </div>
+      ${destino ? `<p class="nota">As músicas entram no fim de “${esc(destino.nome)}”.</p>` : htmlCamposLouvor({ nome: '', tipo: 'louvor' })}
+      <p class="erro-form" id="erro" role="alert"></p>
+      <div class="acoes"><a class="btn" href="${voltar}">Cancelar</a>
+        <button class="btn btn-primario" type="submit">${ic('ok')} ${destino ? 'Adicionar ao louvor' : 'Criar'}</button></div>
+    </form>
+  </section>`;
+
+  const form = main.querySelector('#form');
+  const conferir = main.querySelector('#conferir');
+  const jaNoLouvor = new Set((destino?.itens || []).map((it) => it.musica_id));
+  const escolhas = new Map(); // o que a pessoa mudou, para não perder ao editar a lista
+  let itens = [];
+  let tempo;
+
+  const opcaoMusica = (m, sel) => `<option value="${esc(m.id)}" ${m.id === sel ? 'selected' : ''}>${esc(m.titulo)}${m.artista ? ' · ' + esc(m.artista) : ''}</option>`;
+
+  // Tom pedido na lista, na mesma família (maior/menor) da música; vazio = tom original.
+  function tomDoItem(it) {
+    const base = api.musica(it.escolha)?.tom;
+    if (!base || !it.tom) return '';
+    const tom = it.tom.replace(/m$/, '') + (ehMenor(base) ? 'm' : '');
+    return cifra.semitonsEntre(base, tom) ? tom : '';
+  }
+
+  function selos(it) {
+    if (it.escolha === 'nova') return '<span class="pill-sem">nova</span>';
+    if (!it.escolha) return `<span class="pill-sem">${it.repetida ? 'repetida' : it.certeza === 'nao' ? 'não achei' : 'fora'}</span>`;
+    return it.certeza === 'duvida' && !it.mexeu ? '<span class="selo">confira</span>' : '';
+  }
+
+  function analisar() {
+    const musicas = api.musicas().sort(porTitulo);
+    const usadas = new Set(jaNoLouvor);
+    const vezes = new Map(); // a mesma linha pode aparecer mais de uma vez
+    itens = lerLista(form.lista.value, musicas).map((it) => {
+      vezes.set(it.linha, (vezes.get(it.linha) || 0) + 1);
+      const chave = `${vezes.get(it.linha)}:${it.linha}`;
+      const salva = escolhas.get(chave);
+      const repetida = !!it.musicaId && usadas.has(it.musicaId);
+      if (it.musicaId) usadas.add(it.musicaId);
+      return { ...it, chave, repetida, escolha: repetida ? '' : it.musicaId, ...salva };
+    });
+    conferir.hidden = !itens.length;
+    conferir.querySelector('ol').innerHTML = itens
+      .map((it, i) => {
+        const m = api.musica(it.escolha);
+        const parecidas = it.parecidas.map(api.musica);
+        return `<li class="item-louvor"><span class="num">${i + 1}</span>
+          <span class="item-txt"><span class="item-sub">Na lista: ${esc(it.linha)} ${selos(it)}</span>
+            <select data-campo="escolha" data-i="${i}" aria-label="Música para “${esc(it.linha)}”">
+              <option value="">Deixar de fora</option>
+              <option value="nova" ${it.escolha === 'nova' ? 'selected' : ''}>+ Cadastrar “${esc(it.nome)}” como nova</option>
+              ${parecidas.length ? `<optgroup label="Parecidas">${parecidas.map((x) => opcaoMusica(x, it.escolha)).join('')}</optgroup>` : ''}
+              <optgroup label="Todas">${musicas.filter((x) => !it.parecidas.includes(x.id)).map((x) => opcaoMusica(x, it.escolha)).join('')}</optgroup>
+            </select></span>
+          ${m?.tom ? `<label class="tom-item"><span class="sr">Tom de “${esc(it.linha)}”</span>
+            <select data-campo="tom" data-i="${i}">${opcoesTom(tomDoItem(it), { base: m.tom, vazio: `Original (${m.tom})` })}</select></label>` : ''}</li>`;
+      })
+      .join('');
+    const n = (f) => itens.filter(f).length;
+    const entram = n((it) => it.escolha);
+    conferir.querySelector('.resumo-lista').textContent = [
+      `${entram} de ${itens.length} ${itens.length === 1 ? 'música entra' : 'músicas entram'}.`,
+      n((it) => it.certeza === 'duvida' && it.escolha && !it.mexeu) && `${n((it) => it.certeza === 'duvida' && it.escolha && !it.mexeu)} para conferir.`,
+      n((it) => it.certeza === 'nao' && !it.escolha) && `${n((it) => it.certeza === 'nao' && !it.escolha)} não achei no repertório.`,
+      n((it) => it.repetida && !it.escolha) && `${n((it) => it.repetida && !it.escolha)} ${n((it) => it.repetida && !it.escolha) === 1 ? 'repetida' : 'repetidas'}.`,
+    ].filter(Boolean).join(' ');
+  }
+
+  form.lista.addEventListener('input', () => {
+    clearTimeout(tempo);
+    tempo = setTimeout(analisar, 250);
+  });
+  conferir.addEventListener('change', (e) => {
+    const s = e.target.closest('select[data-campo]');
+    if (!s) return;
+    const it = itens[s.dataset.i];
+    escolhas.set(it.chave, { mexeu: true, escolha: it.escolha, tom: it.tom, ...{ [s.dataset.campo]: s.value } });
+    analisar();
+    conferir.querySelector(`select[data-campo="${s.dataset.campo}"][data-i="${s.dataset.i}"]`)?.focus();
+  });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    clearTimeout(tempo);
+    analisar();
+    const erro = main.querySelector('#erro');
+    erro.textContent = '';
+    const entram = itens.filter((it) => it.escolha);
+    if (!entram.length) {
+      erro.textContent = itens.length ? 'Escolha pelo menos uma música para entrar.' : 'Cole a lista de músicas.';
+      return form.lista.focus();
+    }
+    if (jaNoLouvor.size + entram.length > 60) {
+      erro.textContent = 'Um louvor pode ter até 60 músicas.';
+      return;
+    }
+    if (!destino && !form.nome.value.trim()) {
+      erro.textContent = 'Informe o nome do louvor ou missão.';
+      return form.nome.focus();
+    }
+    const botao = form.querySelector('[type=submit]');
+    botaoCarregando(botao, true);
+    try {
+      for (const it of entram) {
+        if (it.escolha !== 'nova') continue;
+        const nova = await api.salvarMusica({ titulo: it.nome, tom: it.tom || null });
+        it.escolha = nova.id;
+        escolhas.set(it.chave, { mexeu: true, escolha: nova.id, tom: '' }); // se algo falhar adiante, não cadastra de novo
+      }
+      const novos = entram.map((it) => ({ musica_id: it.escolha, tom: tomDoItem(it) }));
+      const salvo = await api.salvarLouvor(destino ? { ...api.louvor(destino.id), itens: [...api.louvor(destino.id).itens, ...novos] } : { ...lerCamposLouvor(form), itens: novos });
+      aviso(destino ? 'Músicas adicionadas.' : 'Criado com as músicas da lista.');
+      location.hash = `#/l/${salvo.id}`;
+    } catch (err) {
+      erro.textContent = err.message;
+      botaoCarregando(botao, false);
+    }
+  });
+
+  // Primeira visita: o repertório pode chegar depois da lista colada.
+  aoMudarDados = () => {
+    if (!conferir.contains(document.activeElement) && !form.querySelector('.carregando')) analisar();
+  };
+  form.lista.focus();
 }
 
 // ---------- Modo palco (teleprompter) ----------
