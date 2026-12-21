@@ -1,6 +1,6 @@
 // Service worker: guarda o app no aparelho para abrir sem internet.
 // Ao publicar mudanças nos arquivos, aumente a VERSAO para os aparelhos baixarem a nova.
-const VERSAO = 'repertorio-v8';
+const VERSAO = 'repertorio-v9';
 // Leitor de prints (cerca de 5 MB): baixado só no primeiro uso e mantido entre versões do app.
 // Só mudar o número se os arquivos de /vendor/leitor mudarem.
 const LEITOR = 'leitor-v1';

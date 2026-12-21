@@ -171,17 +171,18 @@ function alinhar(acordes, letra) {
 function montar(linhas) {
   const saida = [];
   linhas.forEach((l, i) => {
+    if (l.pronta) return; // letra já escrita junto com os acordes dela
     const antes = linhas[i - 1];
     const altura = l.bbox.y1 - l.bbox.y0;
     if (antes && (l.rotulo || l.bbox.y0 - antes.bbox.y1 > altura * 1.6)) saida.push('');
     if (l.acordes) {
       const abaixo = linhas[i + 1];
-      const perto = abaixo && abaixo.bbox.y0 - l.bbox.y1 < altura * 1.6;
+      const perto = abaixo && abaixo.bbox.y0 - l.bbox.y1 < altura * 2.6;
       if (!l.rotulo && perto && !abaixo.acordes && !abaixo.rotulo) {
         saida.push(...alinhar(l.acordes, abaixo));
         abaixo.pronta = true;
       } else saida.push((l.rotulo ? l.rotulo + ' ' : '') + l.acordes.map((a) => a.texto).join('  '));
-    } else if (!l.pronta) saida.push(l.rotulo || l.words.map((p) => p.text).join(' '));
+    } else saida.push(l.rotulo || l.words.map((p) => p.text).join(' '));
   });
   return saida.join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
