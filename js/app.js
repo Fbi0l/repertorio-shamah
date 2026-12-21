@@ -295,7 +295,7 @@ function linkBusca(m) {
 
 // ---------- Ler print ----------
 const htmlScanner = () => `<div class="scanner">
-    <label class="btn">${ic('scanner')} Ler print<input class="sr" type="file" accept="image/*" multiple></label>
+    <label class="btn">${ic('scanner')} Escolher print<input class="sr" type="file" accept="image/*" multiple></label>
     <p class="item-sub" role="status">Escolha um ou mais prints, na ordem da música. Corte a imagem para ficar só o nome da música e a cifra.</p>
     <details hidden><summary>Ver o print para conferir</summary><div class="scanner-prints"></div></details>
   </div>`;
