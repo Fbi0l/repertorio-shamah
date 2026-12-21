@@ -140,7 +140,8 @@ h2 .pill-sem { font-size: 0.8rem; margin-left: 6px; }
 /* Ler print */
 .scanner { display: grid; gap: 8px; justify-items: start; margin-bottom: 12px; }
 .scanner .item-sub { margin: 0; }
-.dialogo-colar .campo + .campo { margin-top: 12px; }
+.dialogo-colar .campo ~ .campo { margin-top: 12px; }
+.dialogo-colar [hidden] { display: none; }
 .scanner .btn { position: relative; cursor: pointer; }
 .scanner .btn:focus-within { outline: 3px solid var(--cor-acorde); outline-offset: 2px; }
 .scanner.lendo .btn { opacity: 0.45; pointer-events: none; }

@@ -207,10 +207,9 @@ export async function lerPrint(arquivo, aoProgredir = () => {}) {
   return { texto: montar(linhas), duvidas };
 }
 
-// Procura no texto lido o nome de uma música do repertório (o print costuma trazer o título no alto).
-// Só olha o começo, antes da letra; se duas servirem, vale a que também tem o artista, depois o título maior.
-export function acharMusica(texto, musicas) {
-  const inicio = texto.split('\n').filter((l) => l.trim()).slice(0, 8).map(chave);
+// Procura nas linhas de cima do print ou da página o nome de uma música do repertório. Se duas servirem, vale a que também tem o artista, depois o título maior.
+export function acharMusica(linhas, musicas) {
+  const inicio = linhas.map(chave).filter(Boolean);
   const nota = (m) => {
     const titulo = chave(m.titulo);
     if (!titulo) return 0;

@@ -216,6 +216,61 @@ export function prepararColagem(bruto) {
   return { cifra: linhas.join('\n').replace(/^(\s*\n)+/, '').replace(/\s+$/, ''), tom };
 }
 
+const RE_TOM = /(?:^|\n)[ \t]*tom:\s*([A-G][#b]?(?:m(?!aj))?)(?![\p{L}\d])/iu;
+const RE_FIM_DA_CIFRA = /^\s*(\d+ )?(coment[áa]rios?|composi[çc][ãa]o|colabora[çc][ãa]o|enviar|imprimir|v[íi]deo ?aulas?|outras cifras|mais (m[úu]sicas|acessadas))\b/i;
+const temMusica = (l) => ['acordes', 'tab', 'secao'].includes(classificar(l));
+
+// Recebe a página inteira copiada (texto e, se houver, o HTML) e devolve só a cifra.
+// `cabecalho` são as linhas de cima, onde fica o nome da música; `removidas`, quantas linhas saíram.
+export function extrairDaPagina(texto, html = '') {
+  const linhas = normalizar(texto).replace(/\u00a0/g, ' ').split('\n');
+  const cheias = (v) => v.filter((l) => l.trim()).length;
+  const nada = { cifra: texto, cabecalho: linhas.slice(0, 8), titulo: '', removidas: 0 };
+  const doc = html ? new DOMParser().parseFromString(html, 'text/html') : null;
+  const titulo = doc?.querySelector('h1')?.textContent.trim().replace(/\s+/g, ' ') || '';
+
+  // Os sites de cifra põem a cifra num bloco <pre>: quando ele veio na cópia, é o recorte exato.
+  doc?.querySelectorAll('br').forEach((br) => br.replaceWith('\n'));
+  const blocos = [...(doc?.querySelectorAll('pre') || [])]
+    .map((p) => normalizar(p.textContent))
+    .filter((t) => t.split('\n').filter((l) => classificar(l) === 'acordes').length >= 2);
+  let cifra = blocos.join('\n\n');
+  let cabecalho;
+  if (cifra) {
+    const primeira = cifra.split('\n').find((l) => l.trim()).trim();
+    const i = linhas.findIndex((l) => l.trim() === primeira);
+    cabecalho = i > 0 ? linhas.slice(0, i) : [];
+  } else {
+    // Sem o bloco: fica com o maior trecho em que as linhas de acordes aparecem perto umas das outras.
+    let grupo = null;
+    let melhor = null;
+    let distancia = 0;
+    linhas.forEach((l, i) => {
+      if (!l.trim()) return;
+      if (!temMusica(l)) return void distancia++;
+      if (!grupo || distancia > 8) grupo = { ini: i, fim: i, acordes: 0 };
+      distancia = 0;
+      grupo.fim = i;
+      if (classificar(l) === 'acordes') grupo.acordes++;
+      if (!melhor || grupo.acordes > melhor.acordes) melhor = grupo;
+    });
+    if (!melhor || melhor.acordes < 2) return { ...nada, titulo };
+    // Menus com letras soltas (A, B, C) parecem acordes: a cifra só começa depois do título e do tom.
+    linhas.slice(0, melhor.fim).forEach((l, i) => {
+      if (i >= melhor.ini && ((titulo && l.trim() === titulo) || RE_TOM.test(l))) melhor.ini = i + 1;
+    });
+    let fim = melhor.fim + 1; // e vai até a letra embaixo do último acorde
+    while (fim < linhas.length && fim <= melhor.fim + 4 && linhas[fim].trim() && !RE_FIM_DA_CIFRA.test(linhas[fim])) fim++;
+    cabecalho = linhas.slice(0, melhor.ini);
+    cifra = linhas.slice(melhor.ini, fim).join('\n');
+  }
+  const removidas = cheias(linhas) - cheias(cifra.split('\n'));
+  // Poucas linhas a mais: não é uma página, é a própria cifra (pode ter letra sem acorde no fim).
+  if (removidas < 8) return { ...nada, titulo };
+  const tom = !RE_TOM.test(cifra) && cabecalho.join('\n').match(RE_TOM);
+  return { cifra: (tom ? `tom: ${tom[1]}\n` : '') + cifra.trim(), cabecalho, titulo, removidas };
+}
+
 // Versão em texto puro (para baixar). No modo letra, tira acordes e tablaturas.
 export function textoParaBaixar(texto, modo = 'cifra') {
   const t = normalizar(texto);
