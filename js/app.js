@@ -273,7 +273,10 @@ function vMusica(params, id) {
     if (acao === 'fonte-') fonte = Math.max(11, fonte - 1);
     if (acao === 'fonte+') fonte = Math.min(32, fonte + 1);
     if (acao?.startsWith('fonte')) pref.gravar('fonte', fonte);
-    if (acao === 'palco') location.hash = `#/palco/m/${m.id}?t=${semitons}`;
+    if (acao === 'palco') {
+      location.hash = `#/palco/m/${m.id}?t=${semitons}`;
+      return; // senão o replaceState abaixo desfaz a troca de tela
+    }
     if (acao === 'baixar') {
       const tom = cifra.transporTom(m.tom, semitons);
       baixarArquivo(`${nomeArquivo(m.titulo)}${tom ? '-' + nomeArquivo(tom) : ''}${modo === 'letra' ? '-letra' : ''}.txt`, textoMusica(m, semitons, modo));
